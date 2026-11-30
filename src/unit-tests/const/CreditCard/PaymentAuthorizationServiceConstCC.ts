@@ -103,7 +103,6 @@ const guestPayment = {
     fields: {
       isv_cardExpiryYear: '2025',
       isv_token: creditCard.isv_token,
-      isv_saleEnabled: false,
       isv_customerIpAddress: '122.163.190.43',
       isv_maskedPan: '411111XXXXXX1111',
       isv_cardExpiryMonth: '01',
@@ -967,7 +966,6 @@ const ucPayment = {
     },
     fields: {
       isv_transientToken: creditCard.isv_transientToken,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.71',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',

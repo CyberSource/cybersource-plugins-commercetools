@@ -13,7 +13,7 @@ Here is a list of everything you need to have before proceeding with deployment:
 - Active Azure account
 - Active Azure subscription
 - Azure CLI version 2.4 or later
-- Node and npm
+- Node and npm (Node.js 20.19+ or 22.12+ (Node.js 22 or later is recommended)).
 
 ## Azure Deployment Steps
 

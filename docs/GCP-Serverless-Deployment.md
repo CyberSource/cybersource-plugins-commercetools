@@ -13,7 +13,7 @@ Here is a list of everything you need to have before proceeding with deployment:
 - Active Google Cloud account
 - Active Google Cloud Project with Billing enabled.
 - Google Cloud SDK 
-- Node and npm
+- Node and npm (Node.js 20.19+ or 22.12+ (Node.js 22 or later is recommended)).
 
 ## GCP Deployment Steps
 
@@ -45,7 +45,7 @@ Here is a list of everything you need to have before proceeding with deployment:
     
     4.  Run the below command to deploy your function app,
 
-             gcloud functions deploy <Function_Name> --entry-point=handler --runtime=nodejs20 --trigger-http --region=<Region> --source=. --allow-unauthenticated
+             gcloud functions deploy <Function_Name> --entry-point=handler --runtime=nodejs22 --trigger-http --region=<Region> --source=. --allow-unauthenticated
 
         `Function_Name` is the name of your cloud function(e.g., ctExtension).
 

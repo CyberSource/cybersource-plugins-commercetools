@@ -48,7 +48,6 @@ const payment = {
       },
       "fields": {
           "isv_token": "eyJzaWduYXR1cmUiOiJNRVlDSVFEUzJ5ZkRSL2tIL1VHc2ZlMDBsc005aVNaUGNiK3VIM3dWVlZQVTlVcVRmQUloQUw0RXNrY0xBWU8vcEZyY0FuNnhtRmU0WWZVSlNGSlBua1N3WTlESy9hQ1EiLCJwcm90b2NvbFZlcnNpb24iOiJFQ3YxIiwic2lnbmVkTWVzc2FnZSI6IntcImVuY3J5cHRlZE1lc3NhZ2VcIjpcIlBYaWJaRnExT3NYZ1puTnJzOFl2clVEaFQvK01vbDdEcWQ1REF1UFJ0amFTNk5RYzRkZlM5Y2JGQ2JhYS8xQ2JxZVdBYmJ1Q2xGdmJGRjFhTXRGSHBhQk9vU2JpSWN1YUdmQjJneFI4RFNsaVNjeFY3SGIvS2RjY0hxL0NlaStjRGNrMWxENlFUZlhrK3U5ZzloRVJ3QUswWVVpbllEWDFIU1NEaTBlbWE1bkZwL1Jmck1QSWFNU0RtUFZOa0lLUEFLUzlpUHdxcVIvM1hPWWtxYy9oUUZSaTJQYWdwa09jNVdRRzdYai8vSnpNU3hXNTJHS1hIbGVoN1d3U01xZW9rcExOU2kwWC96RzZoc0krQ0xRd0xkWkMzYmVETXFabHJkK3p4YkNXS0tLaURRYWd6SjBpT3hGamRDKzNveGo4c1kxQXhSZm5zdmZyYzZIdW9YVU5Tay95V0hhajNJdnFBcDc3M3NwVFJqZ3R2R0c4SisrR1hVOHJCcEp3QWdiUkV3cVo3UGtETzhWdmFJZkkzbHdFd3lONHJST0JDU243Wm4wOHhSa1xcdTAwM2RcIixcImVwaGVtZXJhbFB1YmxpY0tleVwiOlwiQkNwR29ZU2thZjhEVi9PWkx5VEhOb2hFUFB4SXJNT1BUZ2ZiMzlxS0V4OEo2Z1hQWG1YU2EwcFRSWDA0c0JSL2lXa3REaERrOUtvOTBuTzIrb2pPN2RRXFx1MDAzZFwiLFwidGFnXCI6XCJWS2tIbG81amJSbU5HTjZKYUR3NHZMMlVua29oR3p2aGI2dkRkOEdlR2FJXFx1MDAzZFwifSJ9",
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_customerIpAddress": "192.168.1.1",
           "isv_maskedPan": "400000XXXXXX1000",
@@ -120,7 +119,6 @@ const guestPayment =  {
       },
       "fields": {
           "isv_token": "eyJzaWduYXR1cmUiOiJNRVlDSVFEWWR1NnFZZ2VNRVFPbUdRdHdKZXhMWnhKVS8zR2IrUUZQaitzcnVDQ2pEQUloQUlJZWtzYUxOWkZyNVRYYzlDRUg2QVIwa0JiV1JWcmVOVW9scGtOVmxaTzEiLCJwcm90b2NvbFZlcnNpb24iOiJFQ3YxIiwic2lnbmVkTWVzc2FnZSI6IntcImVuY3J5cHRlZE1lc3NhZ2VcIjpcInJqWHJPVGNLVC9RS0JYRlRqcHF1ZDFLWElRKy84dU1ueDgzSUhaUEtnN1hHVG5uMEpDWVoxaGVLNjlwWHFJTmlhUHRvTldIREhteEpFcGhpTzFaU0tKalNETnFKL0NFUTJ6US81REpCVUlVc2xTUURYREs2KzJ3a1FRVmg0bGN1ZW5uWHU3cU9lNFl4NnpGeWRpS1JmcFRIMTdncklteURXaUUvQ2I5K1A1ay9kUnBVSmp4eXRLV2I1d3ZVTFRSaHRuWUl4bWZlM3Y0b1MvTDhqVXoyVU03Sk9wOWpwSG9yVUJvQ0FEVW0xZ0dubzNrOTNjQ2dNY3VZcGhoNW9WMTVwenRkZUV3ZkNlREkxckpxTVhxR04ybXhJa09kWXdFakxGdC9jN3loM2V4UDc3aFRFQmdZZVlyZkVKbFFZUERoTlZhQXpZRkJSeVFrMlNITnpLd2YvYmxUSFg1aXlRb3lSaXpzdjMyUGpEcjJpTHN3eXBJZkdIeVNkcmRHeEtGamVGOTFid240WW5TZFpYMFc3elNhZ3F0dmRzWVdJNFVVNDB6WTF2QVxcdTAwM2RcIixcImVwaGVtZXJhbFB1YmxpY0tleVwiOlwiQk5pREJmYmVCdHJpZldUemxDdGNVT2dWMjMvWnBzZjUrVG8wTEdGMjQraSs5M0krb1l2Q1YraTRwZlQ3TWJxeFB0QUhFdjVuOHBaOFI1Y1paQmVUVjFvXFx1MDAzZFwiLFwidGFnXCI6XCJWVmRtMlZHZ3dCZU5vTnd5b21ZR1hEU1hyeUZiWlpqN1VQT3FoRDJGSk93XFx1MDAzZFwifSJ9",
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_customerIpAddress": "192.168.1.1",
           "isv_maskedPan": "400000XXXXXX1000",
@@ -899,7 +897,6 @@ const ucPayment = {
     },
     fields: {
       isv_transientToken: googlePay.isv_transientToken,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.21',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',

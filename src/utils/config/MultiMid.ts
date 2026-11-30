@@ -73,7 +73,7 @@ const getAllMidDetails = (): MidCredentialsType[] => {
 /**
  * Resolves the environment variable prefix configured for a given merchant ID.
  * A merchant may be configured with JWT key variables (_KEY_FILE_NAME/_KEY_FILE_URL)
- * and/or MLE variables (_REQUEST_MLE_* / _RESPONSE_MLE_*), so all of them are considered.
+ * and/or MLE variables (_MLE_*), so all of them are considered.
  *
  * @param merchantId - The merchant ID to resolve the prefix for.
  * @returns The matching environment variable prefix, or an empty string when not configured.
@@ -86,12 +86,9 @@ const getMerchantEnvPrefix = (merchantId: string): string => {
   const suffixes = [
     Constants.STRING_FILE_NAME,
     Constants.STRING_FILE_URL,
-    Constants.STRING_REQUEST_MLE_PUBLIC_CERT_FILE,
-    Constants.STRING_REQUEST_MLE_PUBLIC_CERT_URL,
-    Constants.ENV_SUFFIX_REQUEST_MLE_P12_SECRET, //checkmarx fix
-    Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_FILE,
-    Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_URL,
-    Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_PASSWORD,
+    Constants.STRING_MLE_PUBLIC_CERT_FILE,
+    Constants.STRING_MLE_PUBLIC_CERT_URL,
+    Constants.ENV_SUFFIX_MLE_P12_SECRET,
   ];
   const targetMerchantId = merchantId.toLowerCase();
   for (const variable in environment) {
@@ -112,12 +109,9 @@ const DEFAULT_KEY_CREDENTIALS: Partial<KeyCredentialsType> = {
   keyFileName: '',
   keyAlias: '',
   keyFileUrl: '',
-  requestMlePublicCertUrl: '',
-  requestMlePublicCertFile: '',
-  requestMleP12Password: undefined,
-  responseMlePrivateKeyFile: '',
-  responseMlePrivateKeyUrl: '',
-  responseMlePrivateKeyPassword: undefined,
+  mlePublicCertUrl: '',
+  mlePublicCertFile: '',
+  mleP12Password: undefined,
   responseMleKID: '',
 };
 
@@ -126,18 +120,17 @@ const DEFAULT_KEY_CREDENTIALS: Partial<KeyCredentialsType> = {
  * used when no merchant-specific prefix is configured.
  */
 const buildDefaultKeyCredentials = (merchantId: string): Partial<KeyCredentialsType> | null => {
-  const { PAYMENT_GATEWAY_MERCHANT_ID, PAYMENT_GATEWAY_KEY_FILE_NAME, PAYMENT_GATEWAY_KEY_ALIAS, PAYMENT_GATEWAY_KEY_FILE_URL, PAYMENT_GATEWAY_KEY_PASS, PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_URL, PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_FILE, PAYMENT_GATEWAY_REQUEST_MLE_P12_PASSWORD, PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE, PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_URL, PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD, PAYMENT_GATEWAY_RESPONSE_MLE_KID } = process.env || '';
-  if (PAYMENT_GATEWAY_MERCHANT_ID === merchantId && (PAYMENT_GATEWAY_KEY_FILE_NAME || PAYMENT_GATEWAY_KEY_FILE_URL) && PAYMENT_GATEWAY_KEY_PASS) {
+  const { PAYMENT_GATEWAY_MERCHANT_ID, PAYMENT_GATEWAY_KEY_FILE_NAME, PAYMENT_GATEWAY_KEY_ALIAS, PAYMENT_GATEWAY_KEY_FILE_URL, PAYMENT_GATEWAY_KEY_PASS, PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL, PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE, PAYMENT_GATEWAY_MLE_P12_PASSWORD, PAYMENT_GATEWAY_RESPONSE_MLE_KID } = process.env || '';
+  const isJwtKeyConfigured = Boolean((PAYMENT_GATEWAY_KEY_FILE_NAME || PAYMENT_GATEWAY_KEY_FILE_URL) && PAYMENT_GATEWAY_KEY_PASS);
+  const isMleConfigured = Boolean(PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE || PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL);
+  if (PAYMENT_GATEWAY_MERCHANT_ID === merchantId && (isJwtKeyConfigured || isMleConfigured)) {
     return {
       keyFileName: PAYMENT_GATEWAY_KEY_FILE_NAME,
       keyAlias: PAYMENT_GATEWAY_KEY_ALIAS,
       keyFileUrl: PAYMENT_GATEWAY_KEY_FILE_URL,
-      requestMlePublicCertUrl: PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_URL,
-      requestMlePublicCertFile: PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_FILE,
-      requestMleP12Password: PAYMENT_GATEWAY_REQUEST_MLE_P12_PASSWORD,
-      responseMlePrivateKeyFile: PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE,
-      responseMlePrivateKeyUrl: PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_URL,
-      responseMlePrivateKeyPassword: PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD,
+      mlePublicCertUrl: PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL,
+      mlePublicCertFile: PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE,
+      mleP12Password: PAYMENT_GATEWAY_MLE_P12_PASSWORD,
       responseMleKID: PAYMENT_GATEWAY_RESPONSE_MLE_KID,
       keyPass: PAYMENT_GATEWAY_KEY_PASS,
     };
@@ -154,17 +147,13 @@ const buildPrefixedKeyCredentials = (environment: NodeJS.ProcessEnv, merchantEnv
   const keyAlias = environment[merchantEnvPrefix + Constants.STRING_KEY_ALIAS] || '';
   const keyFileUrl = environment[merchantEnvPrefix + Constants.STRING_FILE_URL] || '';
   const keyFileName = environment[merchantEnvPrefix + Constants.STRING_FILE_NAME] || '';
-  const requestMlePublicCertUrl = environment[merchantEnvPrefix + Constants.STRING_REQUEST_MLE_PUBLIC_CERT_URL] || '';
-  const requestMlePublicCertFile = environment[merchantEnvPrefix + Constants.STRING_REQUEST_MLE_PUBLIC_CERT_FILE] || '';
-  const requestMleP12Password = environment[merchantEnvPrefix + Constants.ENV_SUFFIX_REQUEST_MLE_P12_SECRET] || ''; //checkmarx fix
-  const responseMlePrivateKeyFile = environment[merchantEnvPrefix + Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_FILE] || '';
-  const responseMlePrivateKeyUrl = environment[merchantEnvPrefix + Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_URL] || '';
-  const responseMlePrivateKeyPassword = environment[merchantEnvPrefix + Constants.STRING_RESPONSE_MLE_PRIVATE_KEY_PASSWORD] || '';
+  const mlePublicCertUrl = environment[merchantEnvPrefix + Constants.STRING_MLE_PUBLIC_CERT_URL] || '';
+  const mlePublicCertFile = environment[merchantEnvPrefix + Constants.STRING_MLE_PUBLIC_CERT_FILE] || '';
+  const mleP12Password = environment[merchantEnvPrefix + Constants.ENV_SUFFIX_MLE_P12_SECRET] || '';
   const responseMleKID = environment[merchantEnvPrefix + Constants.STRING_RESPONSE_MLE_KID] || '';
   const isJwtKeyConfigured = Boolean(keyPass) && Boolean(keyFileName || keyFileUrl);
-  const isRequestMleConfigured = Boolean(requestMlePublicCertFile || requestMlePublicCertUrl);
-  const isResponseMleConfigured = Boolean(responseMlePrivateKeyFile || responseMlePrivateKeyUrl);
-  if (!isJwtKeyConfigured && !isRequestMleConfigured && !isResponseMleConfigured) {
+  const isMleConfigured = Boolean(mlePublicCertFile || mlePublicCertUrl);
+  if (!isJwtKeyConfigured && !isMleConfigured) {
     paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_KEY_CREDENTIALS, Constants.LOG_WARN, '', CustomMessages.ERROR_MSG_ENV_VARIABLES_NOT_FOUND + merchantEnvPrefix.toLowerCase());
     return null;
   }
@@ -172,12 +161,9 @@ const buildPrefixedKeyCredentials = (environment: NodeJS.ProcessEnv, merchantEnv
     keyFileName: keyFileName,
     keyAlias: keyAlias,
     keyFileUrl: keyFileUrl,
-    requestMlePublicCertUrl: requestMlePublicCertUrl,
-    requestMlePublicCertFile: requestMlePublicCertFile,
-    requestMleP12Password: requestMleP12Password,
-    responseMlePrivateKeyFile: responseMlePrivateKeyFile,
-    responseMlePrivateKeyUrl: responseMlePrivateKeyUrl,
-    responseMlePrivateKeyPassword: responseMlePrivateKeyPassword,
+    mlePublicCertUrl: mlePublicCertUrl,
+    mlePublicCertFile: mlePublicCertFile,
+    mleP12Password: mleP12Password,
     responseMleKID: responseMleKID,
     keyPass: keyPass,
   };

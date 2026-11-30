@@ -764,17 +764,6 @@ const validatePaymentId = (paymentId: any): string => {
   }
   return validatedId;
 };
-const decryptUCWebhookPayload = async (encData: string, privateKeyPem: string): Promise<string> => {
-  try {
-    const jose = await (new Function('return import("jose")')() as Promise<typeof import('jose')>);
-    const key = await jose.importPKCS8(privateKeyPem, 'RSA-OAEP-256');
-    const { plaintext } = await jose.compactDecrypt(encData, key);
-    return new TextDecoder().decode(plaintext);
-  } catch (err) {
-    logData(__filename, FunctionConstant.FUNC_HANDLE_POST_NET_TOKEN_NOTIFICATION, Constants.LOG_ERROR, '', '[UC Webhook] Decryption failed: ' + (err instanceof Error ? err.message : String(err)));
-    throw err;
-  }
-};
 const resolveSavedTokenFromUnifiedFields = (unifiedCheckoutFields: Record<string, unknown>): string => {
   return typeof (unifiedCheckoutFields as any)?.paymentInstrumentId === 'string'
     ? (unifiedCheckoutFields as any).paymentInstrumentId.trim()
@@ -1095,10 +1084,19 @@ const setPemCertificatecache = async (url: string, merchantId: string, _keyAlias
  * @param merchantId - Merchant ID for cache key
  * @returns Promise<string> - Path to the generated PEM file, or undefined if failed
  */
+
 /**
- * Builds the merchant scoped temp file name used for a downloaded Response MLE P12,
- * so multi-MID merchants do not overwrite each other's certificate.
+ * Ensures a certificate download URL uses https (plain http is only allowed for loopback hosts, e.g. local tests).
+ * Throws when the URL is malformed or insecure so key material is never fetched over an untrusted channel.
  */
+const assertSecureCertificateUrl = (certificateUrl: string): void => {
+  const parsedUrl = new URL(certificateUrl);
+  const isLoopbackHost = ['127.0.0.1', 'localhost', '[::1]'].includes(parsedUrl.hostname);
+  if ('https:' !== parsedUrl.protocol && !('http:' === parsedUrl.protocol && isLoopbackHost)) {
+    throw new Error('Response MLE certificate URL must use https');
+  }
+};
+
 const getResponseMleTempP12Name = (merchantId: string): string => `responseMle_${(merchantId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_')}.p12`;
 
 /**
@@ -1134,12 +1132,13 @@ const extractJweToken = (encryptedResponseBody: string, merchantId: string): str
  * then a merchant-scoped temp download, then the default merchant's temp download.
  */
 const resolveResponseMleP12FilePath = (p12FileName: string, merchantId: string): string | undefined => {
-  const normalizedP12FileName = p12FileName.trim().endsWith('.p12') ? p12FileName.trim() : `${p12FileName.trim()}.p12`;
+  const trimmedP12FileName = p12FileName.trim();
+  const normalizedP12FileName = trimmedP12FileName ? (trimmedP12FileName.endsWith('.p12') ? trimmedP12FileName : `${trimmedP12FileName}.p12`) : '';
   const certificateDirectory = path.join(__dirname, '../certificates');
-  const localP12FilePath = path.resolve(path.join(certificateDirectory, normalizedP12FileName));
+  const localP12FilePath = normalizedP12FileName ? path.resolve(path.join(certificateDirectory, normalizedP12FileName)) : '';
   const tmpP12FilePath = path.resolve(getTempDirectory(), getResponseMleTempP12Name(merchantId));
   const defaultTmpP12FilePath = path.resolve(getTempDirectory(), getResponseMleTempP12Name(process.env.PAYMENT_GATEWAY_MERCHANT_ID || 'default'));
-  if (fs.existsSync(localP12FilePath)) {
+  if (localP12FilePath && fs.existsSync(localP12FilePath)) {
     return localP12FilePath;
   }
   if (fs.existsSync(tmpP12FilePath)) {
@@ -1178,7 +1177,8 @@ const decryptResponseMlePayload = async (
   encryptedResponseBody: string,
   p12FileName: string,
   p12Password: string,
-  merchantId: string
+  merchantId: string,
+  cloudUrl?: string
 ): Promise<string | undefined> => {
   let result: string | undefined;
   try {
@@ -1186,9 +1186,20 @@ const decryptResponseMlePayload = async (
       if (!encryptedResponseBody) {
         break;
       }
-  
+ 
       const jweToken = extractJweToken(encryptedResponseBody, merchantId);
-      const p12FilePath = resolveResponseMleP12FilePath(p12FileName, merchantId);
+      let p12FilePath = resolveResponseMleP12FilePath(p12FileName, merchantId);
+      if (!p12FilePath && cloudUrl) {
+        const response = await axios({
+          method: 'GET',
+          url: cloudUrl,
+          responseType: 'arraybuffer',
+        });
+        if (Constants.HTTP_OK_STATUS_CODE === response.status && response.data) {
+          p12FilePath = path.resolve(getTempDirectory(), getResponseMleTempP12Name(merchantId));
+          fs.writeFileSync(p12FilePath, response.data);
+        }
+      }
       if (!p12FilePath) {
         break;
       }
@@ -1197,9 +1208,9 @@ const decryptResponseMlePayload = async (
       const p12Asn1 = forge.asn1.fromDer(p12Der);
       const p12 = forge.pkcs12.pkcs12FromAsn1(p12Asn1, false, p12Password);
       const privateKeyBag: any = findP12PrivateKeyBag(p12);
-
+ 
       if (!privateKeyBag || !privateKeyBag.key) {
-        logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, merchantId, 'No private key found in P12 file for Response MLE decryption');
+        logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, merchantId, 'No private key found in P12 file for Response MLE decryption'); // Note: No sensitive values are logged here. This message only references the configuration variable names to help verify that the correct values/files are configured.
       } else {
         const privatePem = forge.pki.privateKeyToPem(privateKeyBag.key);
         try {
@@ -1209,7 +1220,7 @@ const decryptResponseMlePayload = async (
           const decryptErrorMsg = decryptError instanceof Error ? decryptError.message : String(decryptError);
           logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, merchantId, `JWE decryption failed using SDK JWEUtility: ${decryptErrorMsg}`);
           if (decryptErrorMsg.includes('key') || decryptErrorMsg.includes('decrypt')) {
-            logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, merchantId, `[DIAGNOSTIC] JWE decryption error - possible causes: 1. Private key does not match the public key used to encrypt the JWE. 2. P12 password is incorrect - verify PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD. 3. Wrong certificate file - verify PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE matches the JWE kid.`);
+            logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, merchantId, `[DIAGNOSTIC] JWE decryption error - possible causes: 1. Private key does not match the public key used to encrypt the JWE. 2. P12 password is incorrect - verify PAYMENT_GATEWAY_MLE_P12_PASSWORD. 3. Wrong certificate file - verify PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE matches the JWE kid.`); // Note: No sensitive values are logged here. This message only references the configuration variable names to help verify that the correct values/files are configured.
           }
         }
       }
@@ -1239,25 +1250,25 @@ const loadP12CertificateForRequestMLE = async (p12FileName: string, p12Password:
     const cacheKey = merchantId + '_mleCertFromP12RequestMLE';
     const certificateFromCache = cache.get(cacheKey);
     const tempFileMerchantId = (merchantId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const certificateDirectory = path.join(__dirname, '../certificates');
+    const p12FilePath = p12FileName ? path.resolve(path.join(certificateDirectory, p12FileName)) : '';
+    const localP12Exists = Boolean(p12FilePath && fs.existsSync(p12FilePath));
 
-    if (certificateFromCache) {
-      if (certificateFromCache.filePath && fs.existsSync(certificateFromCache.filePath)) {
-        return certificateFromCache.filePath;
-      }
+    if (certificateFromCache?.filePath && fs.existsSync(certificateFromCache.filePath) && (!localP12Exists || certificateFromCache.sourcePath === p12FilePath)) {
+      return certificateFromCache.filePath;
     }
 
-    const certificateDirectory = path.join(__dirname, '../certificates');
-    const p12FilePath = path.resolve(path.join(certificateDirectory, p12FileName));
     let p12Buffer: Buffer;
     let p12SourcePath: string = p12FilePath;
-    if (fs.existsSync(p12FilePath)) {
+    if (localP12Exists) {
       p12Buffer = fs.readFileSync(p12FilePath);
     } else if (cloudUrl) {
       try {
+        assertSecureCertificateUrl(cloudUrl);
         const response = await axios({
           method: 'GET',
           url: cloudUrl,
-          responseType: 'arraybuffer',
+          responseType: 'arraybuffer'
         });
 
         if (Constants.HTTP_OK_STATUS_CODE !== response.status || !response.data) {
@@ -1266,7 +1277,7 @@ const loadP12CertificateForRequestMLE = async (p12FileName: string, p12Password:
 
         p12Buffer = response.data as Buffer;
         const tmpP12Path = path.resolve(getTempDirectory(), `requestMle_${tempFileMerchantId}.p12`);
-        fs.writeFileSync(tmpP12Path, p12Buffer);
+        fs.writeFileSync(tmpP12Path, p12Buffer, { mode: 0o600 });
         p12SourcePath = tmpP12Path;
       } catch (downloadError: any) {
         logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', `Request MLE: Error downloading P12 from cloud: ${downloadError?.message || String(downloadError)}`);
@@ -1300,6 +1311,7 @@ const loadP12CertificateForRequestMLE = async (p12FileName: string, p12Password:
       mleCert: pemContent,
       fileLastModifiedTime: Date.now(),
       filePath: pemFilePath,
+      sourcePath: p12SourcePath,
     };
     cache.put(cacheKey, cacheEntry);
 
@@ -1594,6 +1606,7 @@ export default {
   loadP12CertificateForRequestMLE,
   decryptResponseMlePayload,
   getResponseMleTempP12Name,
+  assertSecureCertificateUrl,
   getTempDirectory,
   extractPemCertificates,
   validateId,
@@ -1602,7 +1615,6 @@ export default {
   getSetLinkScript,
   getRequestPayload,
   sanitizeUserInput,
-  decryptUCWebhookPayload,
   performUCStatusValidation,
   normalizeUCWebhookStatus,
   extractUCWebhookStatus,

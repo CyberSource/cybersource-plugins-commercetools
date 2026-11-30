@@ -86,6 +86,19 @@ test.serial('Get processing information for credit card', async (t) => {
   }
 });
 
+test.serial('Use PayPal authorization action without a sale flag', (t) => {
+  const payment = new ProcessingInformation(
+    FunctionConstant.FUNC_GET_AUTHORIZATION_RESPONSE,
+    { custom: { fields: {} }, paymentMethodInfo: { method: 'payPal' } } as any,
+    '',
+    'payPal',
+    null,
+    false,
+  ).getProcessingInformation();
+
+  t.true(payment.actionList.includes('AP_AUTH'));
+});
+
 test.serial('Get processing information for click to pay', async (t) => {
   try {
     const result = processingInformationForClickToPay.getProcessingInformation();
@@ -249,4 +262,3 @@ test.serial('Uses the MOTO custom field for eCheck follow-on secCode', (t) => {
   t.is(motoEnabled.bankTransferOptions.secCode, 'TEL');
   t.is(motoDisabled.bankTransferOptions.secCode, 'WEB');
 });
- 

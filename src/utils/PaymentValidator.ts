@@ -201,13 +201,14 @@ const isSuccessFulChargeTransaction = (transaction: Transaction): boolean => {
  * @returns {boolean} True if valid, otherwise false.
  */
 const isValidTransactionSummaries = (transactionDetail: any, updatePaymentObj: Payment, retryCount: number): boolean => {
+    const hasSingleCaptureSummary = 1 === transactionDetail?.data?.totalCount && transactionDetail?.data?._embedded?.transactionSummaries?.some((summary: any) =>
+        summary.applicationInformation?.applications?.some((application: any) => Constants.STRING_SYNC_CAPTURE_NAME === application.name),
+    );
     if (
         transactionDetail &&
         Constants.HTTP_SUCCESS_STATUS_CODE === transactionDetail.httpCode &&
         transactionDetail?.data?._embedded?.transactionSummaries &&
-        ((Constants.CC_PAYER_AUTHENTICATION === updatePaymentObj.paymentMethodInfo.method && 2 <= transactionDetail?.data?.totalCount && Constants.PAYMENT_GATEWAY_TRANSACTION_SUMMARIES_MAX_RETRY === retryCount) ||
-            (1 === transactionDetail?.data?.totalCount && updatePaymentObj?.custom?.fields?.isv_saleEnabled) ||
-            (1 < transactionDetail?.data?.totalCount && Constants.CC_PAYER_AUTHENTICATION !== updatePaymentObj.paymentMethodInfo.method))
+        ((Constants.CC_PAYER_AUTHENTICATION === updatePaymentObj.paymentMethodInfo.method && 2 <= transactionDetail?.data?.totalCount && Constants.PAYMENT_GATEWAY_TRANSACTION_SUMMARIES_MAX_RETRY === retryCount) || hasSingleCaptureSummary || (1 < transactionDetail?.data?.totalCount && Constants.CC_PAYER_AUTHENTICATION !== updatePaymentObj.paymentMethodInfo.method))
     ) {
         return true;
     }

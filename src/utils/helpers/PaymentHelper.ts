@@ -1,14 +1,11 @@
 import { Payment } from '@commercetools/platform-sdk';
-import { PtsV2PaymentsPost201Response } from 'cybersource-rest-client';
 import restApi from 'cybersource-rest-client';
 import { CustomMessages } from '../../constants/customMessages';
 import { FunctionConstant } from '../../constants/functionConstant';
 import { Constants } from '../../constants/paymentConstants';
 import prepareFields from '../../requestBuilder/PrepareFields';
-import { PayerAuthData } from '../../models/PayerAuthDataModel';
 import { ActionResponseType, ActionType, MergeCustomerTokensResult, PaymentTransactionType } from '../../types/Types';
 import { errorHandler, PaymentProcessingError } from '../ErrorHandler';
-import paymentActions from '../PaymentActions';
 import paymentHandler from '../PaymentHandler';
 import paymentUtils from '../PaymentUtils';
 import paymentValidator from '../PaymentValidator';
@@ -16,123 +13,6 @@ import commercetoolsApi from '../api/CommercetoolsApi';
 import getCardByInstrumentId from '../../service/payment/GetCardByInstrumentId';
 import getTransactionData from '../../service/payment/GetTransactionData';
 import orderManagementHelper from './OrderManagementHelper';
-
-/**
- * Processes the authentication response from a payment service.
- *
- * This function evaluates the payment response and updates the transaction
- * details accordingly. It handles various states such as successful
- * authorization, pending reviews, and failures. Additionally, it maps custom
- * fields for actions based on the response and logs errors where necessary.
- *
- * @param {PtsV2PaymentsPost201Response | any} paymentResponse - The response object
- *        from the payment service, containing status, HTTP code, and other
- *        relevant data.
- * @param {Partial<PaymentTransactionType> | null} transactionDetail - The transaction
- *        details associated with the payment, which may include transaction state
- *        and ID.
- * @returns {ActionResponseType} - An object representing the action response,
- *         including updated transaction details and actions to be performed.
- */
-const getAuthResponse = (paymentResponse: PtsV2PaymentsPost201Response | any, transactionDetail: Partial<PaymentTransactionType> | null): ActionResponseType => {
-    let response: ActionResponseType = paymentUtils.getEmptyResponse();
-    let setCustomField: Partial<ActionType>;
-
-    if (paymentResponse) {
-        const { httpCode, data, status } = paymentResponse || {};
-        const { consumerAuthenticationInformation } = data || {};
-
-        const validPendingAuthenticationResponse = paymentValidator.isValidPendingAuthenticationResponse(httpCode, status, data, consumerAuthenticationInformation);
-
-        let isPayPalReview = false;
-
-        if (Constants.API_STATUS_AUTHORIZED === paymentResponse.status && (Constants.API_STATUS_REVIEW === paymentResponse?.data?.errorInformation?.reason || Constants.API_STATUS_REVIEW === paymentResponse?.text?.errorInformation?.reason)) {
-            isPayPalReview = true;
-        }
-
-        if (
-            Constants.HTTP_SUCCESS_STATUS_CODE === httpCode &&
-            transactionDetail &&
-            (Constants.API_STATUS_AUTHORIZED === status || Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === status || Constants.API_STATUS_PENDING === status || Constants.API_STATUS_SETTLED === status) &&
-            !isPayPalReview
-        ) {
-            const setTransaction = paymentUtils.setTransactionId(paymentResponse, transactionDetail);
-
-            setCustomField =
-                Constants.CT_TRANSACTION_TYPE_CHARGE === transactionDetail.type && Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === status
-                    ? paymentUtils.changeState(transactionDetail, Constants.CT_TRANSACTION_STATE_FAILURE)
-                    : paymentUtils.changeState(transactionDetail, Constants.CT_TRANSACTION_STATE_SUCCESS);
-
-            response = paymentActions.createResponse(setTransaction, setCustomField, null, null);
-        } else if (Constants.HTTP_SUCCESS_STATUS_CODE === paymentResponse?.httpCode && (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === paymentResponse?.status || Constants.API_STATUS_PENDING_REVIEW === paymentResponse?.status || isPayPalReview) && transactionDetail) {
-            const setTransaction = paymentUtils.setTransactionId(paymentResponse, transactionDetail);
-            setCustomField = paymentUtils.changeState(transactionDetail, Constants.CT_TRANSACTION_STATE_PENDING);
-            response = paymentActions.createResponse(setTransaction, setCustomField, null, null);
-        } else if (Constants.HTTP_SUCCESS_STATUS_CODE === httpCode && Constants.API_STATUS_COMPLETED === status) {
-            const isv_requestJwt = paymentResponse.accessToken;
-            const isv_cardinalReferenceId = paymentResponse.referenceId;
-            const isv_deviceDataCollectionUrl = paymentResponse.deviceDataCollectionUrl;
-
-            const actions = paymentUtils.setCustomFieldMapper({
-                isv_requestJwt,
-                isv_cardinalReferenceId,
-                isv_deviceDataCollectionUrl,
-            });
-
-            response.actions = actions;
-        } else if (validPendingAuthenticationResponse) {
-            const payerAuthenticationData = new PayerAuthData(consumerAuthenticationInformation, paymentResponse);
-
-            if (!payerAuthenticationData.isv_responseJwt && paymentResponse?.text?.consumerAuthenticationInformation?.token) {
-                payerAuthenticationData.isv_responseJwt = paymentResponse.text.consumerAuthenticationInformation.token;
-            }
-
-            const actions = paymentActions.payerAuthActions(payerAuthenticationData);
-            response.actions = actions;
-        } else if (Constants.HTTP_SUCCESS_STATUS_CODE === httpCode && Constants.STRING_CREATED === status) {
-            const isv_payPalUrl = paymentResponse.isv_payPalUrl;
-            const isv_payPalRequestId = paymentResponse.isv_payPalRequestId;
-
-            const actions = paymentUtils.setCustomFieldMapper({
-                isv_payPalUrl,
-                isv_payPalRequestId,
-            });
-
-            response.actions = actions;
-        } else {
-            if (!transactionDetail) {
-                response = paymentUtils.getEmptyResponse();
-            } else {
-                const setTransaction = paymentUtils.setTransactionId(paymentResponse, transactionDetail);
-                setCustomField = paymentUtils.changeState(transactionDetail, Constants.CT_TRANSACTION_STATE_FAILURE);
-                const paymentFailure = paymentUtils.failureResponse(paymentResponse, transactionDetail);
-                response = paymentActions.createResponse(setTransaction, setCustomField, paymentFailure, null);
-            }
-        }
-
-        if (!('deviceDataCollectionUrl' in paymentResponse)) {
-            paymentValidator.setObjectValue(response.actions, 'isv_AVSResponse', paymentResponse, 'text.processorInformation.avs.code', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_CVVResponse', paymentResponse, 'text.processorInformation.cardVerification.resultCode', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_responseCode', paymentResponse, 'text.processorInformation.responseCode', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_responseDateAndTime', paymentResponse, 'text.submitTimeUtc', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_ECI', paymentResponse, 'text.consumerAuthenticationInformation.ecommerceIndicator', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_authorizationStatus', paymentResponse, 'status', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_authorizationReasonCode', paymentResponse, 'httpCode', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_approvalCode', paymentResponse, 'text.processorInformation.approvalCode', Constants.STR_STRING, true);
-
-            paymentValidator.setObjectValue(response.actions, 'isv_clientReferenceCode', paymentResponse, 'text.clientReferenceInformation.code', Constants.STR_STRING, true);
-        }
-    }
-
-    return response;
-};
 
 /**
  * Unified Checkout completion-token detector.
@@ -243,8 +123,15 @@ const getParsedTransactionPayload = (transactionResponse: any): any => {
     return result;
 };
 
-const isECheckPayment = (transaction: any): boolean => {
-    return 'check' === transaction?.paymentInformation?.paymentType?.type || 'Checking' === transaction?.processingInformation?.paymentSolution;
+const isECheckPayment = (transaction: any, paymentMethod?: string): boolean => {
+    const normalizedPaymentMethod = String(paymentMethod || '').trim().toLowerCase();
+    const paymentType = String(transaction?.paymentInformation?.paymentType?.type || '').trim().toLowerCase();
+    const paymentSolution = String(transaction?.processingInformation?.paymentSolution || '').trim().toLowerCase();
+    return (
+        [Constants.ECHECK.toLowerCase(), Constants.PAYMENT_GATEWAY_E_CHECK_PAYMENT_TYPE.toLowerCase(), 'check'].includes(normalizedPaymentMethod) ||
+        'check' === paymentType ||
+        'checking' === paymentSolution
+    );
 };
 
 const buildECheckTokenObject = (tokenInfo: any, tmsBankAccount: any, addressInfo?: any): Record<string, unknown> | null => {
@@ -321,8 +208,12 @@ const mergeCustomerTokens = (existingCustomerTokens: unknown, finalTokenObject: 
     };
 };
 
-const getCompleteMandateType = (decodedToken: Record<string, any>, completionToken: any): string => {
-    return completionToken?.completeMandate?.type || decodedToken?.completeMandate?.type || decodedToken?.ctx?.[0]?.data?.completeMandate?.type || '';
+const getCaptureContextMandateType = (captureContextSignature: string): string => {
+    const decodedCaptureContext = decodeJwtPayload(captureContextSignature);
+    const contextMandateType = Array.isArray(decodedCaptureContext?.ctx)
+        ? decodedCaptureContext.ctx.find((context: any) => context?.data?.completeMandate?.type)?.data?.completeMandate?.type
+        : '';
+    return contextMandateType || decodedCaptureContext?.data?.completeMandate?.type || '';
 };
 
 const hasFinalCapture = (decodedToken: Record<string, any>, completionToken: any): boolean => {
@@ -443,7 +334,9 @@ const getTransactionDataWithRetry = async (transactionId: string, payment: Payme
     }
     return lastResponse;
 };
-
+const isSuccessfulUcStatus = (status: string): boolean => {
+    return [Constants.API_STATUS_AUTHORIZED, Constants.API_STATUS_AUTHORIZED_RISK_DECLINED, Constants.API_STATUS_PENDING, Constants.API_STATUS_COMPLETED, Constants.API_STATUS_SETTLED].includes(String(status || '').toUpperCase());
+};
 
 /**
  * Derives the UC completion transaction state classification (success/pending/failure),
@@ -452,18 +345,19 @@ const getTransactionDataWithRetry = async (transactionId: string, payment: Payme
 const classifyUcCompletionState = (
     completionDetails: any,
     paymentMethod: string | undefined,
-    billApplication: any,
-    completeMandateType: any,
+    captureContextMandateType: string,
 ): { status: string; isSaleFlow: boolean; isRiskDeclined: boolean; state: string; isReviewStatus: boolean; successState: string } => {
     const status = String(completionDetails.cybsStatus || '').toUpperCase();
-    const isSaleFlow = !!billApplication || 'CAPTURE' === completeMandateType || (isApmOrEcheckMethod(paymentMethod) && Constants.API_STATUS_PENDING === status) || (Constants.API_STATUS_COMPLETED === status && hasFinalCapture(completionDetails.decodedToken || {}, completionDetails.completionToken || {}));
+    const isSaleFlow = 'CAPTURE' === captureContextMandateType || (isApmOrEcheckMethod(paymentMethod) && Constants.API_STATUS_PENDING === status) || (Constants.API_STATUS_COMPLETED === status && hasFinalCapture(completionDetails.decodedToken || {}, completionDetails.completionToken || {}));
     const isRiskDeclined = Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === status;
-    let state = Constants.CT_TRANSACTION_STATE_SUCCESS;
-    if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === status || Constants.API_STATUS_PENDING_REVIEW === status) {
-        state = Constants.CT_TRANSACTION_STATE_PENDING;
-    } else if (!isRiskDeclined && (Constants.API_STATUS_DECLINED === status || Constants.API_STATUS_INVALID_REQUEST === status || 'CUSTOMER_AUTHENTICATION_REQUIRED' === completionDetails.completionToken?.errorInformation?.reason)) {
-        state = Constants.CT_TRANSACTION_STATE_FAILURE;
+    let state = Constants.CT_TRANSACTION_STATE_FAILURE;
+    if (isSuccessfulUcStatus(status)) {
+        state = Constants.CT_TRANSACTION_STATE_SUCCESS;
     }
+    else if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === status || Constants.API_STATUS_PENDING_REVIEW === status) {
+        state = Constants.CT_TRANSACTION_STATE_PENDING;
+    }
+
     const isReviewStatus = Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === status || Constants.API_STATUS_PENDING_REVIEW === status;
     const successState = !isReviewStatus && isSaleFlow && Constants.CT_TRANSACTION_STATE_FAILURE !== state ? Constants.CT_TRANSACTION_STATE_SUCCESS : state;
     return { status, isSaleFlow, isRiskDeclined, state, isReviewStatus, successState };
@@ -698,8 +592,8 @@ const createCompletionTransactions = async (paymentObj: Payment): Promise<Action
         const tssResponse = await getTransactionDataWithRetry(completionDetails.cybsTransactionId, paymentObj, null);
         const paymentMethod = paymentObj.paymentMethodInfo?.method;
         const billApplication = getBillApplication(tssResponse);
-        const completeMandateType = getCompleteMandateType(completionDetails.decodedToken || {}, completionDetails.completionToken || {});
-        const completionState = classifyUcCompletionState(completionDetails, paymentMethod, billApplication, completeMandateType);
+        const captureContextMandateType = getCaptureContextMandateType(paymentObj?.custom?.fields?.isv_tokenCaptureContextSignature || '');
+        const completionState = classifyUcCompletionState(completionDetails, paymentMethod, captureContextMandateType);
         const { isRiskDeclined, state } = completionState;
         const actions = createUcCompletionTransactionActions(paymentObj, completionDetails, paymentMethod, billApplication, completionState);
 
@@ -911,8 +805,7 @@ const enrichAndSaveUcTokenData = async (
             }
             const ucTransactionResponseForSaveDecision = buildUcTokenSaveDecisionResponse(decodedToken, completionToken, tssResponse, cybsStatus);
             const parsedTransactionForTokenSave = getParsedTransactionPayload(ucTransactionResponseForSaveDecision);
-            const isECheck = isECheckPayment(parsedTransactionForTokenSave);
-
+            const isECheck = isECheckPayment(parsedTransactionForTokenSave, paymentMethod);
             const effectiveStatus = String(cybsStatus || '').toUpperCase();
             const statusAllowsSave = Constants.API_STATUS_AUTHORIZED === effectiveStatus || Constants.API_STATUS_PENDING === effectiveStatus;
             const shouldSaveToken = statusAllowsSave && hasValidUcTokenIds(jwtTokenInfo);
@@ -940,7 +833,7 @@ const enrichAndSaveUcTokenData = async (
                     }
 
                     tokenInfo = completeUcTokenInformation(tokenInfo, paymentInstrumentIdFromInstrumentLookup, instrumentId);
-    
+
                     if (tokenInfo?.paymentInstrument?.id && tokenInfo?.instrumentIdentifier?.id) {
                         if (!autoProcessCart && !isMyAccountsFlow) {
                             const cartObj = await paymentUtils.getCartObject(paymentObj);
@@ -1013,7 +906,7 @@ const enrichAndSaveUcTokenData = async (
                         if (finalTokenObject && billToFieldsForToken && !finalTokenObject.address) {
                             try {
                                 finalTokenObject.address = buildUcTokenAddress(billToFieldsForToken);
-                
+
                             } catch (addressEmbedErr) {
                                 paymentUtils.logData(__filename, 'processTransaction', Constants.LOG_WARN, updatePaymentId, '[MyAccounts] Failed to embed address in token: ' + addressEmbedErr);
                             }
@@ -1072,7 +965,7 @@ const enrichAndSaveUcTokenData = async (
                                 persistedTokenStrings = persistedCustomer?.custom?.fields?.isv_tokens || [];
 
                                 persistedHasNewToken = containsPersistedUcToken(persistedTokenStrings, instrumentIdentifier, finalPaymentInstrumentId);
-                
+
 
                                 if (persistedHasNewToken) {
                                     break;
@@ -1095,14 +988,9 @@ const enrichAndSaveUcTokenData = async (
     return updateResponse;
 };
 
-type ProcessTransactionBranch = 'ORDER_MANAGEMENT' | 'TERMINAL_TRANSACTION' | 'PAYER_AUTHENTICATION' | 'AUTHORIZATION_PROCESSING';
+type ProcessTransactionBranch = 'ORDER_MANAGEMENT' | 'TERMINAL_TRANSACTION' | 'AUTHORIZATION_PROCESSING';
 
-const classifyProcessTransactionBranch = (
-    transactionLength: number,
-    updateTransactions: any,
-    paymentMethod: string | undefined,
-    paymentCustomFields: any,
-): ProcessTransactionBranch => {
+const classifyProcessTransactionBranch = (transactionLength: number, updateTransactions: any, paymentMethod: string | undefined): ProcessTransactionBranch => {
     const isInitialOrderManagementTransaction =
         updateTransactions &&
         [Constants.CT_TRANSACTION_TYPE_CHARGE, Constants.CT_TRANSACTION_TYPE_REFUND, Constants.CT_TRANSACTION_TYPE_CANCEL_AUTHORIZATION].includes(updateTransactions.type as string) &&
@@ -1122,10 +1010,6 @@ const classifyProcessTransactionBranch = (
 
     if ([Constants.CT_TRANSACTION_STATE_SUCCESS, Constants.CT_TRANSACTION_STATE_FAILURE, Constants.CT_TRANSACTION_STATE_PENDING].includes(updateTransactions.state as string)) {
         return 'TERMINAL_TRANSACTION';
-    }
-
-    if (paymentCustomFields && Constants.CC_PAYER_AUTHENTICATION === paymentMethod && 'isv_payerAuthenticationRequired' in paymentCustomFields && paymentCustomFields?.isv_payerEnrollStatus && paymentCustomFields?.isv_payerEnrollTransactionId) {
-        return 'PAYER_AUTHENTICATION';
     }
 
     return 'AUTHORIZATION_PROCESSING';
@@ -1149,13 +1033,8 @@ const processTransaction = async (paymentObj: Payment) => {
     const paymentCustomFields = paymentObj.custom?.fields;
     const updateTransactions = paymentObj?.transactions?.[transactionLength - 1];
     let updateResponse = paymentUtils.getEmptyResponse();
-    const paymentResponse = {
-        httpCode: 0,
-        status: '',
-        transactionId: '',
-    };
 
-    const processingBranch = classifyProcessTransactionBranch(transactionLength, updateTransactions, paymentMethod, paymentCustomFields);
+    const processingBranch = classifyProcessTransactionBranch(transactionLength, updateTransactions, paymentMethod);
 
     if ('ORDER_MANAGEMENT' === processingBranch) {
         return paymentHandler.handleOrderManagement(updatePaymentId, paymentObj, updateTransactions as Partial<PaymentTransactionType>);
@@ -1163,116 +1042,106 @@ const processTransaction = async (paymentObj: Payment) => {
 
     if ('TERMINAL_TRANSACTION' === processingBranch) {
         updateResponse = paymentUtils.getEmptyResponse();
-    } else if ('PAYER_AUTHENTICATION' === processingBranch) {
-        const payerAuthenticationFields = paymentCustomFields!;
-            paymentResponse.httpCode = Number(payerAuthenticationFields.isv_payerEnrollHttpCode);
-            paymentResponse.status = payerAuthenticationFields.isv_payerEnrollStatus;
-            paymentResponse.transactionId = payerAuthenticationFields.isv_payerEnrollTransactionId;
-
-            updateResponse = getAuthResponse(paymentResponse, updateTransactions as Partial<PaymentTransactionType>);
-
-            if (paymentResponse && Constants.HTTP_SUCCESS_STATUS_CODE === paymentResponse.httpCode && Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === paymentResponse.status) {
-                updateResponse = await paymentHandler.handlePayerAuthReversal(paymentObj, paymentResponse, updateResponse);
-            }
     } else {
-            const transientToken = paymentCustomFields?.isv_transientToken || paymentCustomFields?.isv_token || '';
+        const transientToken = paymentCustomFields?.isv_transientToken || paymentCustomFields?.isv_token || '';
 
-            if (transientToken) {
-                const {
-                    isUcCompletionToken,
-                    decodedToken,
+        if (transientToken) {
+            const {
+                isUcCompletionToken,
+                decodedToken,
+                completionToken,
+                cybsTransactionId,
+                cybsStatus,
+                cybsSubmitTimeUtc,
+
+                clientReferenceCode,
+                approvalCode,
+                processorTransactionId,
+            } = getUcCompletionTokenDetails(transientToken);
+
+            if (isUcCompletionToken && decodedToken && completionToken) {
+                const tssResponse = cybsTransactionId ? await getTransactionDataWithRetry(cybsTransactionId, paymentObj, null) : null;
+                const effectivePaymentMethod = paymentMethod;
+                const billApplication = getBillApplication(tssResponse);
+                const captureContextMandateType = getCaptureContextMandateType(paymentCustomFields?.isv_tokenCaptureContextSignature || '');
+                const isAPMOrECheck = isApmOrEcheckMethod(effectivePaymentMethod);
+                const normalizedCybsStatus = String(cybsStatus || '').toUpperCase();
+                const isPendingStatus = Constants.API_STATUS_PENDING === normalizedCybsStatus;
+                const isCompletedStatus = Constants.API_STATUS_COMPLETED === normalizedCybsStatus;
+                const isFinalCapture = hasFinalCapture(decodedToken, completionToken);
+                const isSaleFlow = 'CAPTURE' === captureContextMandateType || (isAPMOrECheck && isPendingStatus) || (isCompletedStatus && isFinalCapture);
+                const isPendingMethod = isPendingFriendlyPaymentMethod(effectivePaymentMethod);
+                const authorizationTransaction = paymentObj.transactions?.find((transaction) => transaction.type === Constants.CT_TRANSACTION_TYPE_AUTHORIZATION) || updateTransactions;
+                const setTransaction = {
+                    action: Constants.CHANGE_TRANSACTION_INTERACTION_ID,
+                    interactionId: cybsTransactionId,
+                    transactionId: authorizationTransaction.id,
+                } as Partial<ActionType>;
+                const isScaRetryFailure = '201' === cybsStatus && 'CUSTOMER_AUTHENTICATION_REQUIRED' === completionToken?.errorInformation?.reason;
+                const isRiskDeclined = Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === normalizedCybsStatus;
+                let authStateToSet = Constants.CT_TRANSACTION_STATE_FAILURE;
+                if (isScaRetryFailure) {
+                    authStateToSet = Constants.CT_TRANSACTION_STATE_FAILURE;
+                } else if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === normalizedCybsStatus || Constants.API_STATUS_PENDING_REVIEW === normalizedCybsStatus) {
+                    authStateToSet = Constants.CT_TRANSACTION_STATE_PENDING;
+                } else if (isSuccessfulUcStatus(normalizedCybsStatus)) {
+                    authStateToSet = Constants.CT_TRANSACTION_STATE_SUCCESS;
+                }
+                const setState = {
+                    action: Constants.CHANGE_TRANSACTION_STATE,
+                    state: authStateToSet,
+                    transactionId: authorizationTransaction.id,
+                } as Partial<ActionType>;
+
+                updateResponse = paymentUtils.getEmptyResponse();
+                updateResponse.actions.push(setTransaction);
+                updateResponse.actions.push(setState);
+                if (isSaleFlow && Constants.CT_TRANSACTION_STATE_FAILURE !== authStateToSet && !isScaRetryFailure && !isRiskDeclined && !hasChargeForInteractionId(paymentObj, cybsTransactionId)) {
+                    let chargeState = mapBillApplicationToCtState(billApplication, isPendingMethod);
+                    if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === normalizedCybsStatus) {
+                        chargeState = Constants.CT_TRANSACTION_STATE_PENDING;
+                    }
+                    const chargeAmount = authorizationTransaction.amount || updateTransactions.amount || paymentObj.amountPlanned;
+
+                    updateResponse.actions.push({
+                        action: Constants.ADD_TRANSACTION,
+                        transaction: paymentUtils.createTransactionObject(undefined, chargeAmount, Constants.CT_TRANSACTION_TYPE_CHARGE, chargeState, cybsTransactionId, paymentUtils.getDate(Date.now(), true) as string),
+                    } as Partial<ActionType>);
+                } else if (isSaleFlow && Constants.CT_TRANSACTION_STATE_FAILURE !== authStateToSet && !isScaRetryFailure && !isRiskDeclined) {
+                    const existingCharge = paymentObj.transactions?.find((transaction) => transaction.type === Constants.CT_TRANSACTION_TYPE_CHARGE && transaction.interactionId === cybsTransactionId);
+
+                    if (existingCharge?.id) {
+                        updateResponse.actions.push({
+                            action: Constants.CHANGE_TRANSACTION_STATE,
+                            state: Constants.CT_TRANSACTION_STATE_SUCCESS,
+                            transactionId: existingCharge.id,
+                        } as Partial<ActionType>);
+                    }
+                }
+                const captureContextClientRefCode = paymentObj?.custom?.fields?.isv_captureContextClientReferenceCode || '';
+
+                updateResponse = addUcCompletionCustomFields(
+                    updateResponse,
                     completionToken,
-                    cybsTransactionId,
                     cybsStatus,
                     cybsSubmitTimeUtc,
 
                     clientReferenceCode,
                     approvalCode,
                     processorTransactionId,
-                } = getUcCompletionTokenDetails(transientToken);
-
-                if (isUcCompletionToken && decodedToken && completionToken) {
-                    const tssResponse = cybsTransactionId ? await getTransactionDataWithRetry(cybsTransactionId, paymentObj, null) : null;
-                    const effectivePaymentMethod = paymentMethod;
-                    const billApplication = getBillApplication(tssResponse);
-                    const completeMandateType = getCompleteMandateType(decodedToken, completionToken);
-                    const isAPMOrECheck = isApmOrEcheckMethod(effectivePaymentMethod);
-                    const isPendingStatus = Constants.API_STATUS_PENDING === (cybsStatus || '').toUpperCase();
-                    const isCompletedStatus = Constants.API_STATUS_COMPLETED === (cybsStatus || '').toUpperCase();
-                    const isFinalCapture = hasFinalCapture(decodedToken, completionToken);
-                    const isSaleFlow = !!billApplication || 'CAPTURE' === completeMandateType || (isAPMOrECheck && isPendingStatus) || (isCompletedStatus && isFinalCapture);
-                    const isPendingMethod = isPendingFriendlyPaymentMethod(effectivePaymentMethod);
-                    const authorizationTransaction = paymentObj.transactions?.find((transaction) => transaction.type === Constants.CT_TRANSACTION_TYPE_AUTHORIZATION) || updateTransactions;
-                    const setTransaction = {
-                        action: Constants.CHANGE_TRANSACTION_INTERACTION_ID,
-                        interactionId: cybsTransactionId,
-                        transactionId: authorizationTransaction.id,
-                    } as Partial<ActionType>;
-                    const isScaRetryFailure = '201' === cybsStatus && 'CUSTOMER_AUTHENTICATION_REQUIRED' === completionToken?.errorInformation?.reason;
-                    const isRiskDeclined = Constants.API_STATUS_AUTHORIZED_RISK_DECLINED === cybsStatus;
-                    let authStateToSet = Constants.CT_TRANSACTION_STATE_SUCCESS;
-                    if (isScaRetryFailure) {
-                        authStateToSet = Constants.CT_TRANSACTION_STATE_FAILURE;
-                    } else if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === cybsStatus || Constants.API_STATUS_PENDING_REVIEW === cybsStatus) {
-                        authStateToSet = Constants.CT_TRANSACTION_STATE_PENDING;
-                    } else if (Constants.API_STATUS_DECLINED === cybsStatus || Constants.API_STATUS_INVALID_REQUEST === cybsStatus) {
-                        authStateToSet = Constants.CT_TRANSACTION_STATE_FAILURE;
-                    }
-                    const setState = {
-                        action: Constants.CHANGE_TRANSACTION_STATE,
-                        state: authStateToSet,
-                        transactionId: authorizationTransaction.id,
-                    } as Partial<ActionType>;
-
-                    updateResponse = paymentUtils.getEmptyResponse();
-                    updateResponse.actions.push(setTransaction);
-                    updateResponse.actions.push(setState);
-                    if (isSaleFlow && !isScaRetryFailure && !isRiskDeclined && !hasChargeForInteractionId(paymentObj, cybsTransactionId)) {
-                        let chargeState = mapBillApplicationToCtState(billApplication, isPendingMethod);
-                        if (Constants.API_STATUS_AUTHORIZED_PENDING_REVIEW === cybsStatus) {
-                            chargeState = Constants.CT_TRANSACTION_STATE_PENDING;
-                        }
-                        const chargeAmount = authorizationTransaction.amount || updateTransactions.amount || paymentObj.amountPlanned;
-
-                        updateResponse.actions.push({
-                            action: Constants.ADD_TRANSACTION,
-                            transaction: paymentUtils.createTransactionObject(undefined, chargeAmount, Constants.CT_TRANSACTION_TYPE_CHARGE, chargeState, cybsTransactionId, paymentUtils.getDate(Date.now(), true) as string),
-                        } as Partial<ActionType>);
-                    } else if (isSaleFlow && !isScaRetryFailure && !isRiskDeclined) {
-                        const existingCharge = paymentObj.transactions?.find((transaction) => transaction.type === Constants.CT_TRANSACTION_TYPE_CHARGE && transaction.interactionId === cybsTransactionId);
-
-                        if (existingCharge?.id) {
-                            updateResponse.actions.push({
-                                action: Constants.CHANGE_TRANSACTION_STATE,
-                                state: Constants.CT_TRANSACTION_STATE_SUCCESS,
-                                transactionId: existingCharge.id,
-                            } as Partial<ActionType>);
-                        }
-                    }
-                    const captureContextClientRefCode = paymentObj?.custom?.fields?.isv_captureContextClientReferenceCode || '';
-
-                    updateResponse = addUcCompletionCustomFields(
-                        updateResponse,
-                        completionToken,
-                        cybsStatus,
-                        cybsSubmitTimeUtc,
-
-                        clientReferenceCode,
-                        approvalCode,
-                        processorTransactionId,
-                        captureContextClientRefCode,
-                    );
-                    if (isRiskDeclined) {
-                        const riskDeclinedResponse = {
-                            httpCode: Constants.HTTP_SUCCESS_STATUS_CODE,
-                            status: cybsStatus,
-                            transactionId: cybsTransactionId,
-                        };
-                        updateResponse = await paymentHandler.handlePayerAuthReversal(paymentObj, riskDeclinedResponse, updateResponse);
-                    }
-                    updateResponse = await enrichAndSaveUcTokenData(paymentObj, updatePaymentId, paymentMethod, updateResponse, decodedToken, completionToken, cybsTransactionId, cybsStatus, tssResponse);
+                    captureContextClientRefCode,
+                );
+                if (isRiskDeclined) {
+                    const riskDeclinedResponse = {
+                        httpCode: Constants.HTTP_SUCCESS_STATUS_CODE,
+                        status: cybsStatus,
+                        transactionId: cybsTransactionId,
+                    };
+                    updateResponse = await paymentHandler.handlePayerAuthReversal(paymentObj, riskDeclinedResponse, updateResponse);
                 }
+                updateResponse = await enrichAndSaveUcTokenData(paymentObj, updatePaymentId, paymentMethod, updateResponse, decodedToken, completionToken, cybsTransactionId, cybsStatus, tssResponse);
             }
+        }
     }
 
     return updateResponse;
@@ -1479,7 +1348,6 @@ const createFakePaymentForMyAccounts = (customerObj: any, selectedAddressId?: st
 };
 
 export default {
-    getAuthResponse,
     processTransaction,
     createCompletionTransactions,
     setTransactionCustomType,
@@ -1489,6 +1357,7 @@ export default {
     enrichAndSaveUcTokenData,
     mergeCustomerTokens,
     classifyUcCompletionState,
+    getCaptureContextMandateType,
     getUcCompletionError,
     hasValidUcTokenIds,
     selectInitialUcTokenInformation,
@@ -1496,6 +1365,7 @@ export default {
     extractInitialUcCardDetails,
     applyUcCardDetails,
     buildUcTokenSaveDecisionResponse,
+    isECheckPayment,
     completeUcTokenInformation,
     buildUcTokenAddress,
     containsPersistedUcToken

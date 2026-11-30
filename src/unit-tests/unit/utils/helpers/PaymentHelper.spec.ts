@@ -6,12 +6,33 @@ import PaymentHelper from '../../../../utils/helpers/PaymentHelper';
 import PaymentCaptureServiceConstCC from '../../../const/CreditCard/PaymentCaptureServiceConstCC';
 import PaymentServiceConst from '../../../const/HelpersConst';
 
+test('Classify eCheck from payment method with transaction-response fallback', (t) => {
+  t.true(PaymentHelper.isECheckPayment({}, 'eCheck'));
+  t.true(PaymentHelper.isECheckPayment({}, 'CHECK'));
+  t.true(PaymentHelper.isECheckPayment({ paymentInformation: { paymentType: { type: 'check' } } }, 'creditCard'));
+  t.true(PaymentHelper.isECheckPayment({ processingInformation: { paymentSolution: 'Checking' } }, 'creditCard'));
+  t.false(PaymentHelper.isECheckPayment({}, 'creditCard'));
+});
+
+test('Read the complete mandate type from the stored capture context', (t) => {
+  const payload = {
+    ctx: [{ data: { completeMandate: { type: 'CAPTURE' } } }],
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload))
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+
+  t.is(PaymentHelper.getCaptureContextMandateType(`header.${encodedPayload}.signature`), 'CAPTURE');
+  t.is(PaymentHelper.getCaptureContextMandateType(''), '');
+});
+
 test('Classify UC completion state without changing status precedence', (t) => {
   const review = PaymentHelper.classifyUcCompletionState(
     { cybsStatus: 'AUTHORIZED_PENDING_REVIEW', decodedToken: {}, completionToken: {} },
     'creditCard',
-    null,
-    null,
+    '',
   );
   t.is(review.state, 'Pending');
   t.true(review.isReviewStatus);
@@ -19,19 +40,41 @@ test('Classify UC completion state without changing status precedence', (t) => {
   const declined = PaymentHelper.classifyUcCompletionState(
     { cybsStatus: 'DECLINED', decodedToken: {}, completionToken: {} },
     'creditCard',
-    null,
-    null,
+    '',
   );
   t.is(declined.state, 'Failure');
+
+  for (const status of ['UNRECOGNIZED_STATUS', 'REFUNDED', '']) {
+    const result = PaymentHelper.classifyUcCompletionState({ cybsStatus: status, decodedToken: {}, completionToken: {} }, 'creditCard', '');
+    t.is(result.state, 'Failure', `${status || 'empty'} must fail closed`);
+  }
+
+  for (const status of ['AUTHORIZED', 'PENDING', 'COMPLETED', 'SETTLED']) {
+    const result = PaymentHelper.classifyUcCompletionState({ cybsStatus: status, decodedToken: {}, completionToken: {} }, 'creditCard', '');
+    t.is(result.state, 'Success', `${status} must stay successful`);
+  }
 
   const riskDeclined = PaymentHelper.classifyUcCompletionState(
     { cybsStatus: 'AUTHORIZED_RISK_DECLINED', decodedToken: {}, completionToken: {} },
     'creditCard',
-    null,
-    null,
+    '',
   );
   t.true(riskDeclined.isRiskDeclined);
   t.is(riskDeclined.state, 'Success');
+
+  const captureMandate = PaymentHelper.classifyUcCompletionState(
+    { cybsStatus: 'AUTHORIZED', decodedToken: {}, completionToken: {} },
+    'creditCard',
+    'CAPTURE',
+  );
+  t.true(captureMandate.isSaleFlow);
+
+  const pendingEcheck = PaymentHelper.classifyUcCompletionState(
+    { cybsStatus: 'PENDING', decodedToken: {}, completionToken: {} },
+    'eCheck',
+    'PREFER_AUTH',
+  );
+  t.true(pendingEcheck.isSaleFlow);
 });
 
 test('Map UC completion errors with the original fallback order', (t) => {
@@ -71,22 +114,16 @@ test('Validate and select UC token information using the original fallback order
 });
 
 test('Classify processTransaction branches with original condition precedence', (t) => {
-  const payerFields = {
-    isv_payerAuthenticationRequired: true,
-    isv_payerEnrollStatus: 'AUTHORIZED',
-    isv_payerEnrollTransactionId: 'payer-transaction',
-  };
   const scenarios = [
-    { name: 'initial charge precedes eCheck processing', length: 1, transaction: { type: 'Charge', state: 'Initial' }, method: 'eCheck', fields: {}, expected: 'ORDER_MANAGEMENT' },
-    { name: 'terminal state precedes payer authentication', length: 1, transaction: { type: 'Authorization', state: 'Success' }, method: 'creditCardWithPayerAuthentication', fields: payerFields, expected: 'TERMINAL_TRANSACTION' },
-    { name: 'payer authentication', length: 1, transaction: { type: 'Authorization', state: 'Initial' }, method: 'creditCardWithPayerAuthentication', fields: payerFields, expected: 'PAYER_AUTHENTICATION' },
-    { name: 'normal authorization processing', length: 1, transaction: { type: 'Authorization', state: 'Initial' }, method: 'creditCard', fields: {}, expected: 'AUTHORIZATION_PROCESSING' },
-    { name: 'multiple transactions use order management', length: 2, transaction: { type: 'Authorization', state: 'Initial' }, method: 'creditCard', fields: {}, expected: 'ORDER_MANAGEMENT' },
+    { name: 'initial charge precedes eCheck processing', length: 1, transaction: { type: 'Charge', state: 'Initial' }, method: 'eCheck', expected: 'ORDER_MANAGEMENT' },
+    { name: 'terminal state is skipped', length: 1, transaction: { type: 'Authorization', state: 'Success' }, method: 'creditCard', expected: 'TERMINAL_TRANSACTION' },
+    { name: 'normal authorization processing', length: 1, transaction: { type: 'Authorization', state: 'Initial' }, method: 'creditCard', expected: 'AUTHORIZATION_PROCESSING' },
+    { name: 'multiple transactions use order management', length: 2, transaction: { type: 'Authorization', state: 'Initial' }, method: 'creditCard', expected: 'ORDER_MANAGEMENT' },
   ] as const;
 
   for (const scenario of scenarios) {
     t.is(
-      PaymentHelper.classifyProcessTransactionBranch(scenario.length, scenario.transaction, scenario.method, scenario.fields),
+      PaymentHelper.classifyProcessTransactionBranch(scenario.length, scenario.transaction, scenario.method),
       scenario.expected,
       scenario.name,
     );
@@ -218,114 +255,6 @@ test('Find persisted UC tokens while ignoring malformed token strings', (t) => {
 
   t.true(PaymentHelper.containsPersistedUcToken(persistedTokens, 'instrument-id', 'payment-id'));
   t.false(PaymentHelper.containsPersistedUcToken(persistedTokens, 'missing', 'payment-id'));
-});
-
-test.serial('Check response of get auth response with successful auth', async (t: any) => {
-  try {
-    let result = PaymentHelper.getAuthResponse(PaymentServiceConst.getAuthResponsePaymentResponse, PaymentServiceConst.getAuthResponseTransactionDetail);
-    if (3 === result.actions.length) {
-      t.is(result.actions[0].action, 'changeTransactionInteractionId');
-      t.is(result.actions[1].action, 'changeTransactionState');
-      t.is(result.actions[1].state, 'Success');
-    } else {
-      t.fail(`Unexpected result : ${JSON.stringify(result)}`);
-    }
-  } catch (exception) {
-    if (exception instanceof Error) {
-      t.fail(`Caught an error during execution: ${exception.message}`);
-      t.log(`Stack trace: ${exception.stack}`);
-    } else {
-      t.fail(`Caught an unknown error: ${String(exception)}`);
-    }
-  }
-});
-
-test.serial('Check response of get auth response object when auth is pending', async (t: any) => {
-  try {
-    let result = PaymentHelper.getAuthResponse(PaymentServiceConst.getAuthResponsePaymentResponseObject, PaymentServiceConst.getAuthResponseTransactionDetail);
-    if (3 === result.actions.length) {
-      t.is(result.actions[0].action, 'changeTransactionInteractionId');
-      t.is(result.actions[1].action, 'changeTransactionState');
-      t.is(result.actions[1].state, 'Pending');
-    } else {
-      t.fail(`Unexpected result : ${JSON.stringify(result)}`);
-    }
-  } catch (exception) {
-    if (exception instanceof Error) {
-      t.fail(`Caught an error during execution: ${exception.message}`);
-      t.log(`Stack trace: ${exception.stack}`);
-    } else {
-      t.fail(`Caught an unknown error: ${String(exception)}`);
-    }
-  }
-});
-
-test.serial('Check response of get auth response object when auth is declined', async (t: any) => {
-  try {
-    let result = PaymentHelper.getAuthResponse(PaymentServiceConst.getAuthResponsePaymentDeclinedResponse, PaymentServiceConst.getAuthResponseTransactionDetail);
-    if (4 === result.actions.length) {
-      t.is(result.actions[0].action, 'changeTransactionInteractionId');
-      t.is(result.actions[1].action, 'changeTransactionState');
-      t.is(result.actions[1].state, 'Failure');
-    } else {
-      t.fail(`Unexpected result : ${JSON.stringify(result)}`);
-    }
-  } catch (exception) {
-    if (exception instanceof Error) {
-      t.fail(`Caught an error during execution: ${exception.message}`);
-      t.log(`Stack trace: ${exception.stack}`);
-    } else {
-      t.fail(`Caught an unknown error: ${String(exception)}`);
-    }
-  }
-});
-
-test.serial('Check response of get auth response object when payer auth setup is completed', async (t: any) => {
-  try {
-    let result = PaymentHelper.getAuthResponse(PaymentServiceConst.getAuthResponsePaymentCompleteResponse, null);
-    if (3 === result.actions.length) {
-      t.is(result.actions[0].action, 'setCustomField');
-      t.is(result.actions[0].name, 'isv_requestJwt');
-      t.is(result.actions[1].action, 'setCustomField');
-      t.is(result.actions[1].name, 'isv_cardinalReferenceId');
-      t.is(result.actions[2].action, 'setCustomField');
-      t.is(result.actions[2].name, 'isv_deviceDataCollectionUrl');
-    } else {
-      t.fail(`Unexpected result : ${JSON.stringify(result)}`);
-    }
-  } catch (exception) {
-    if (exception instanceof Error) {
-      t.fail(`Caught an error during execution: ${exception.message}`);
-      t.log(`Stack trace: ${exception.stack}`);
-    } else {
-      t.fail(`Caught an unknown error: ${String(exception)}`);
-    }
-  }
-});
-
-test.serial('Check response of get auth response object when authentication is pending', async (t: any) => {
-  try {
-    let result = PaymentHelper.getAuthResponse(PaymentServiceConst.getAuthResponsePaymentPendingResponse, null);
-    if (8 === result.actions.length) {
-      t.is(result.actions[0].action, 'setCustomField');
-      t.is(result.actions[0].name, 'isv_payerAuthenticationRequired');
-      t.is(result.actions[1].name, 'isv_payerAuthenticationTransactionId');
-      t.is(result.actions[2].name, 'isv_payerAuthenticationAcsUrl');
-      t.is(result.actions[3].name, 'isv_payerAuthenticationPaReq');
-      t.is(result.actions[4].name, 'isv_stepUpUrl');
-      t.is(result.actions[5].name, 'isv_responseJwt');
-      t.is(result.actions[6].action, 'addInterfaceInteraction');
-    } else {
-      t.fail(`Unexpected result : ${JSON.stringify(result)}`);
-    }
-  } catch (exception) {
-    if (exception instanceof Error) {
-      t.fail(`Caught an error during execution: ${exception.message}`);
-      t.log(`Stack trace: ${exception.stack}`);
-    } else {
-      t.fail(`Caught an unknown error: ${String(exception)}`);
-    }
-  }
 });
 
 test.serial('Set custom type for transaction', async (t: any) => {

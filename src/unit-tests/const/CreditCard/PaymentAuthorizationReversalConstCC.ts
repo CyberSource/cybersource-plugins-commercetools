@@ -36,7 +36,6 @@ let payment ={
       },
       "fields": {
           "isv_token": "eyJraWQiOiIwOHN0bzdXSDU0UnQzNjlTNk8wWjdraWF4OUc1U1diRSIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJGbGV4LzA3IiwiZXhwIjoxNzQxNzcyMjQ4LCJ0eXBlIjoibWYtMi4xLjAiLCJpYXQiOjE3NDE3NzEzNDksImp0aSI6IjFFMUtKVUZRRThVRkdaVk5MRlVZUkxYVUg1RlFDTEIyNFo2MUJGQkYzOVk5TFJaWUEyRlo2N0QxNTVEODQ3OTkiLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7ImV4cGlyYXRpb25ZZWFyIjp7InZhbHVlIjoiMjAyOSJ9LCJudW1iZXIiOnsiZGV0ZWN0ZWRDYXJkVHlwZXMiOlsiMDAxIl0sIm1hc2tlZFZhbHVlIjoiWFhYWFhYWFhYWFhYMTExMSIsImJpbiI6IjQxMTExMSJ9LCJzZWN1cml0eUNvZGUiOnt9LCJleHBpcmF0aW9uTW9udGgiOnsidmFsdWUiOiIwMSJ9fX19fQ.W-CSGXonNN0SNXTLrlFEwCDM2dTt3rYX1w1wyY3ciffue4v_bdUvO_JRqp4Oqd-0wxCBKCd09czK2XDrAjrSWI9_oh8TrseJzGZEKBDUJ83R1pSf7f0c_XMcnruoRlN5C1T3pUTJbLIXaXc4i9UJLiYmJ-QBARY4S11vMRo5tkSaGg4nwxqI8s6QlNMXKuksDuIHLy83vvwdmuepjBw6Pcj_dgQNLU0ZAWueBzQNKeNube8x2UzN8uKG0404sunwJ6dOSsLMCWNzt8RLNW2yXsxY_HIPQbXfCaKSi_vGF85ni2grH_PcoRELxPANUYZqjcDaksYNq-5r6OrzmyqYxA",
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "",
           "isv_cardType": "001",
           "isv_customerIpAddress": "192.168.1.1",

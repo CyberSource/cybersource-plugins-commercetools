@@ -144,5 +144,8 @@ Visa Acceptance Solutions-Commercetools Extension only supports the event `uc.or
 
 Unified Checkout webhook notifications are encrypted. To decrypt them, set the following environment variables:
 
-PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE=your-private-key.p12
-PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD=your-password
+```dotenv
+PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE=your-private-key.p12
+PAYMENT_GATEWAY_MLE_P12_PASSWORD=your-password
+PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL=your-secure-storage/path/to/private-key.p12
+```

@@ -4,5 +4,10 @@ declare module 'entities/decode' {
         write(input: string): string;
         end(): string;
     }
-    export { EntityDecoder };
+    class HtmlEntityDecoder {
+        constructor();
+        write(input: string): string;
+        end(): string;
+    }
+    export { EntityDecoder, HtmlEntityDecoder };
 }

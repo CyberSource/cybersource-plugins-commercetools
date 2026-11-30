@@ -150,12 +150,15 @@ export class LineItem {
         const couponName = this.getCouponProductName();
         return LineItemMapper.mapLineItemValues(this.functionName, this.lineItemTotalAmount, couponName, couponName, 'coupon', this.unitPrice, 1, undefined, undefined, undefined, couponName, '01');
     }
+
     private getTaxRate(isShipping: boolean): number | undefined {
         if (isShipping) {
-            return this.cartObj.shippingInfo?.taxRate?.amount;
+            const shippingTaxRate = this.lineItem?.shippingInfo?.taxRate ?? this.cartObj?.shipping?.[0]?.shippingInfo?.taxRate ?? this.cartObj?.shippingInfo?.taxRate;
+            return shippingTaxRate?.amount;
         }
         return this.lineItem?.taxRate?.amount;
     }
+
     private convertMoneyToAmount(moneyObj: any): number | undefined {
         if (!moneyObj || moneyObj.centAmount === undefined || moneyObj.fractionDigits === undefined) {
             return undefined;
@@ -258,10 +261,8 @@ export class LineItem {
             });
         }
         const discountAmount = paymentUtils.roundOff(discountPrice, this.fractionDigits);
-
-        const productName = isShipping ? Constants.SHIPPING_AND_HANDLING : this.getLocalizedString(this.lineItem?.name);
+        const productName = isShipping ? this.lineItem?.shippingInfo?.shippingMethodName || Constants.SHIPPING_AND_HANDLING : this.getLocalizedString(this.lineItem?.name);
         const productDescription = isShipping ? Constants.SHIPPING_AND_HANDLING : this.getLocalizedString(this.lineItem?.description) || productName;
-
         const productCode = isShipping ? Constants.SHIPPING_AND_HANDLING : Constants.STRING_DEFAULT;
         const typeOfSupply = this.getTypeOfSupply(isShipping, productCode);
 

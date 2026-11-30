@@ -37,7 +37,6 @@ const payment ={
       "fields": {
           "isv_merchantId": "chtest",
           "isv_token": clickToPay.isv_token,
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_acceptHeader": "*/*",
           "isv_AVSResponse": "Y",
@@ -787,7 +786,6 @@ const multipleShippingPayment = {
       "fields": {
           "isv_merchantId": "chtest",
           "isv_token": "2756441060512475901",
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_acceptHeader": "*/*",
           "isv_AVSResponse": "Y",

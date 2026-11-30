@@ -36,7 +36,6 @@ const payment = {
     },
     "fields": {
       "isv_merchantId": "",
-      "isv_saleEnabled": false,
       "isv_shippingMethod": "SINGLE",
       "isv_customerIpAddress": "192.168.1.1",
       "isv_payPalUrl": "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_express-checkout&token=EC-53A71649DB102064E",
@@ -450,7 +449,6 @@ const payments = {
     },
     "fields": {
       "isv_merchantId": "",
-      "isv_saleEnabled": false,
       "isv_shippingMethod": "SINGLE",
       "isv_customerIpAddress": "192.168.1.1",
       "isv_payPalUrl": "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_express-checkout&token=EC-67P85457B6239082G",
@@ -999,7 +997,6 @@ const multipleShippingPayment = {
     },
     "fields": {
       "isv_merchantId": "",
-      "isv_saleEnabled": false,
       "isv_shippingMethod": "SINGLE",
       "isv_customerIpAddress": "192.168.1.1",
       "isv_payPalUrl": "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_express-checkout&token=EC-9T3968339E904891J",

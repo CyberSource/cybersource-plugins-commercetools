@@ -802,7 +802,6 @@ const getAuthorizedAmountCapturePaymentObj = {
       isv_cardExpiryYear: '2027',
       isv_token:
         'eyJraWQiOiIwOG5QcmMzOXduMHZBZzFjcXBwazRXUnVqb2RtaWhFSSIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjp7ImV4cGlyYXRpb25ZZWFyIjoiMjAyNyIsIm51bWJlciI6IjQxMTExMVhYWFhYWDExMTEiLCJleHBpcmF0aW9uTW9udGgiOiIwMSIsInR5cGUiOiIwMDEifSwiaXNzIjoiRmxleC8wOCIsImV4cCI6MTY4MDUyMDE1OSwidHlwZSI6Im1mLTAuMTEuMCIsImlhdCI6MTY4MDUxOTI1OSwianRpIjoiMUU0TFFCRDQ4UzYzSko5WkdZQzFBVUpNN0w1VjhOMThQUllSWkowMTdMTjY4TTFGRlNWTzY0MkFCM0RGNjlBMSIsImNvbnRlbnQiOnsicGF5bWVudEluZm9ybWF0aW9uIjp7ImNhcmQiOnsiZXhwaXJhdGlvblllYXIiOnsidmFsdWUiOiIyMDI3In0sIm51bWJlciI6eyJtYXNrZWRWYWx1ZSI6IlhYWFhYWFhYWFhYWDExMTEiLCJiaW4iOiI0MTExMTEifSwic2VjdXJpdHlDb2RlIjp7fSwiZXhwaXJhdGlvbk1vbnRoIjp7InZhbHVlIjoiMDEifSwidHlwZSI6eyJ2YWx1ZSI6IjAwMSJ9fX19fQ.g0_ajMJx8_U4bZ1B8RQAXTSrC-b0kTFTPmm_DGBJa7NaCQm5P0ACQIjdDLj533mxwUOQxwQZ_4-HFIW9KONCL6Idw3SanfB7QsAsjVBNePE8491GxuR8xjGQ72TVDOX_OR93jTttJiHa7Cn_BgrmqUQPd_N0x-JvqWUUR5kdZCBFycu7D2et0nl2MMbb31SMDIk6mW38EUeuCIQzZW2jJeS9ASuo9rMkNEOLFy8F5tMZuuQupxOMgqRvCqe5q8uY5vUz3weBEcmxbQciY8SRlgVLpQX8ASgc2g1COCheqxEMKMMQwW9eVJ3kg8R-CJLzuvvAMv1Sl1T4e5Ps57xh_A',
-      isv_saleEnabled: false,
       isv_cardType: '001',
       isv_customerIpAddress: '171.79.66.179',
       isv_maskedPan: '411111XXXXXX1111',
@@ -895,7 +894,6 @@ const getAuthorizedZeroAmountCapturePaymentObj = {
       isv_cardExpiryYear: '2027',
       isv_token:
         'eyJraWQiOiIwOG5QcmMzOXduMHZBZzFjcXBwazRXUnVqb2RtaWhFSSIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjp7ImV4cGlyYXRpb25ZZWFyIjoiMjAyNyIsIm51bWJlciI6IjQxMTExMVhYWFhYWDExMTEiLCJleHBpcmF0aW9uTW9udGgiOiIwMSIsInR5cGUiOiIwMDEifSwiaXNzIjoiRmxleC8wOCIsImV4cCI6MTY4MDUyMDE1OSwidHlwZSI6Im1mLTAuMTEuMCIsImlhdCI6MTY4MDUxOTI1OSwianRpIjoiMUU0TFFCRDQ4UzYzSko5WkdZQzFBVUpNN0w1VjhOMThQUllSWkowMTdMTjY4TTFGRlNWTzY0MkFCM0RGNjlBMSIsImNvbnRlbnQiOnsicGF5bWVudEluZm9ybWF0aW9uIjp7ImNhcmQiOnsiZXhwaXJhdGlvblllYXIiOnsidmFsdWUiOiIyMDI3In0sIm51bWJlciI6eyJtYXNrZWRWYWx1ZSI6IlhYWFhYWFhYWFhYWDExMTEiLCJiaW4iOiI0MTExMTEifSwic2VjdXJpdHlDb2RlIjp7fSwiZXhwaXJhdGlvbk1vbnRoIjp7InZhbHVlIjoiMDEifSwidHlwZSI6eyJ2YWx1ZSI6IjAwMSJ9fX19fQ.g0_ajMJx8_U4bZ1B8RQAXTSrC-b0kTFTPmm_DGBJa7NaCQm5P0ACQIjdDLj533mxwUOQxwQZ_4-HFIW9KONCL6Idw3SanfB7QsAsjVBNePE8491GxuR8xjGQ72TVDOX_OR93jTttJiHa7Cn_BgrmqUQPd_N0x-JvqWUUR5kdZCBFycu7D2et0nl2MMbb31SMDIk6mW38EUeuCIQzZW2jJeS9ASuo9rMkNEOLFy8F5tMZuuQupxOMgqRvCqe5q8uY5vUz3weBEcmxbQciY8SRlgVLpQX8ASgc2g1COCheqxEMKMMQwW9eVJ3kg8R-CJLzuvvAMv1Sl1T4e5Ps57xh_A',
-      isv_saleEnabled: false,
       isv_cardType: '001',
       isv_customerIpAddress: '171.79.66.179',
       isv_maskedPan: '411111XXXXXX1111',
@@ -986,7 +984,6 @@ const getRefundResponseUpdatePaymentObj = {
     },
     fields: {
       isv_transientToken: creditCard.isv_transientToken,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.21',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
@@ -1133,7 +1130,6 @@ const getCreditCardResponseUpdatePaymentObj: any = {
       isv_tokenCaptureContextSignature:
         'eyJraWQiOiJ6dSIsImFsZyI6IlJTMjU2In0.eyJmbHgiOnsicGF0aCI6Ii9mbGV4L3YyL3Rva2VucyIsImRhdGEiOiJHQ3k4SzBKbzJpNVRUdDVNSVcxSGxSQUFFS3AxeGMrSmtNa2ZFL2VvNWlraG91UU9hVk5pMXUyZWlwWkZaSFovd0tKWUlLakhoOXJ1M3V5aGcvU2tzc1dENWRkQVVTNXlKQ2JhcW5DSlJFYkhiVzVQRVg3VHlCOC9hOFF2L2cxYXluR2QiLCJvcmlnaW4iOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbSIsImp3ayI6eyJrdHkiOiJSU0EiLCJlIjoiQVFBQiIsInVzZSI6ImVuYyIsIm4iOiIzdzhia0lfbG1kaGx4Qzg2Nl82dktUQ1VkTzZzWUNvN2hsX0IzYlVmNk01YmRRbmhrTG14QUhLQ1R0alhWaE1TLVJDbTBJUmVOX2xCYnpzLVpMZU5PMHc5LVJKWW44WUlDcDdOeFV6MmRuRnpNMExpV21MUjhieV9CWEcxdnpMSDY5a3FGMjFiQ1h1NFVZV1ZtUEhzZno5QzJhdS1vTFc1X282b0x0VjgwU3U0QWoxaGVVdVJXSEpNcTUwem96Rm9LMldrRUp5dU5pclFVQzZSdVFFSmFtVTh2ekk5Sm1jVzRSUk84ZFJ4UmcydjhNd3RhWUgzYXN3dzNFQ1Z2bHItejV4TkstZkpTNHVXNzU1SWdJMWx4Ni1qTGNuQW5CcTRjdTVSMDdUVG5JcWZpelFYUUw5RUJPQnRxb1pfc09zZS1jNE0ydGR5TWpkaXc2YmFIeEVFdVEiLCJraWQiOiIwOHhnSzhGZGwxWDBPSUc3RHFCZjNJUnJpSXMzSm1RNiJ9fSwiY3R4IjpbeyJkYXRhIjp7ImNsaWVudExpYnJhcnkiOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbS9taWNyb2Zvcm0vYnVuZGxlL3YxL2ZsZXgtbWljcm9mb3JtLm1pbi5qcyIsInRhcmdldE9yaWdpbnMiOlsiaHR0cHM6Ly9sb2NhbGhvc3Q6ODA4MCJdLCJtZk9yaWdpbiI6Imh0dHBzOi8vdGVzdGZsZXguY3liZXJzb3VyY2UuY29tIn0sInR5cGUiOiJtZi0xLjAuMCJ9XSwiaXNzIjoiRmxleCBBUEkiLCJleHAiOjE2OTE3NTc1MzgsImlhdCI6MTY5MTc1NjYzOCwianRpIjoiVHhMZThmTHlMejZvdG42RyJ9.cE4jeVTm7M30w6HLgikh-5-FDzHBWwUy0jxfOwncOu_sKP9vfmNbJYUOkzs2Gus94H8Gjhn8yWHCYrsXyrzmIVXQgHVhXEQ9BXsoms68-g5vmO-MZsWmMoNVuSjMyxNNCdk6RSQE0h8EQLUOmcyKrJYfGRf56tW9jPuwRKJYe6pE3kpGYY4Crkm8xr25VH3knJJcnjDM4djERYnzq9sovYrSTdhoKSIZCFdUULlKYvbBvEkUooXszirKvfAc3zVY1mDLKtNWxM49KPkp6L096t1pFYwKwwrBsBVCd4ZTsswVDPQJ2plegYSHUPN18qe4kQLIV6omLemmgK7W43cruQ',
       isv_token: creditCard.isv_token,
-      isv_saleEnabled: false,
       isv_cardType: '001',
       isv_customerIpAddress: '192.140.152.59',
       isv_maskedPan: '411111XXXXXX1111',
@@ -1545,7 +1541,6 @@ const getGooglePayResponseUpdatePaymentObj = {
     },
     fields: {
       isv_token: googlePay.isv_token,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.59',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
@@ -1607,7 +1602,6 @@ const getClickToPayResponseUpdatePaymentObj = {
     },
     fields: {
       isv_token: clickToPay.isv_token,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.59',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
@@ -1682,7 +1676,6 @@ const tokenCreateFlagPaymentObj: any = {
       isv_cardExpiryMonth: '01',
       isv_tokenVerificationContext: 's',
       isv_cardExpiryYear: '2026',
-      isv_saleEnabled: false,
       isv_tokenAlias: 'card1',
     },
   },
@@ -1763,7 +1756,6 @@ const getTransactionSummariesUpdatePaymentObj = {
       isv_cardExpiryYear: '2032',
       isv_token:
         'eyJraWQiOiIwOHplUzFxSmVqYmVwTWhydWh2THhpSmFXYXR4SUdSMyIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJGbGV4LzA3IiwiZXhwIjoxNzAxNzgwMjc3LCJ0eXBlIjoibWYtMi4wLjAiLCJpYXQiOjE3MDE3NzkzNzcsImp0aSI6IjFFMlM4N05NSk8zU1ZERlBYMFNESU9KRlVIOEpPV1IzNVlEN0NUWldLUEk0R0RXWFROSFA2NTZGMUIzNUQ4MTAiLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7ImV4cGlyYXRpb25ZZWFyIjp7InZhbHVlIjoiMjAzMiJ9LCJudW1iZXIiOnsiZGV0ZWN0ZWRDYXJkVHlwZXMiOlsiMDAxIl0sIm1hc2tlZFZhbHVlIjoiWFhYWFhYWFhYWFhYMTA5MSIsImJpbiI6IjQwMDAwMCJ9LCJzZWN1cml0eUNvZGUiOnt9LCJleHBpcmF0aW9uTW9udGgiOnsidmFsdWUiOiIwMSJ9fX19fQ.CNE39XB99N0k4tLdic0O24pQXNefkwDmv_csczQgkk4zwVwH7ZHQLEqS5XGAn9xCaBo952X-9le2S69xlV0nnCW8rwN38MmejatxikIq_EE4-H7imq7iGrwcRSqTrJ71KWSCIIIv1a_r4I-tw8_Pu_5dyJ10AShbOptJ58ug4icBB3zCevrBsZILKCVvdCdaZ4KFajPkDDibGNQtD8mrmmsNFa8IU05FHnt544FfpbOJaAKtUFlTkxSbgHushEwjqXfooQ7rgnM1DSa4PArlQ8mFicXjbU8SQFpazGCbLOo0Ih3m0NkNcEDLowkDoAdV8KhnEqjKsnE0oAQeC52Dqg',
-      isv_saleEnabled: false,
       isv_cardType: '001',
       isv_customerIpAddress: '122.161.52.252',
       isv_maskedPan: '400000XXXXXXXXXXXX1091',
@@ -1959,7 +1951,6 @@ const runSyncUpdateCaptureAmountUpdatePaymentObj = {
       isv_cardExpiryYear: '2031',
       isv_token:
         'eyJraWQiOiIwOHJyNUtlR3lwYVRuRGo3bGhiRHVkUEFUTlBpTWZmOCIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJGbGV4LzA4IiwiZXhwIjoxNzAxNjkwNzk5LCJ0eXBlIjoibWYtMi4wLjAiLCJpYXQiOjE3MDE2ODk4OTksImp0aSI6IjFFM1FZRUhNOThCWThWQzgzNEpOVVdBSTlXVkRWQVc4MUpDMUVYUDRFVEdVU0FEVFU3Rjk2NTZEQkRBRkRGQTciLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7ImV4cGlyYXRpb25ZZWFyIjp7InZhbHVlIjoiMjAzMSJ9LCJudW1iZXIiOnsiZGV0ZWN0ZWRDYXJkVHlwZXMiOlsiMDAxIl0sIm1hc2tlZFZhbHVlIjoiWFhYWFhYWFhYWFhYMTExMSIsImJpbiI6IjQxMTExMSJ9LCJzZWN1cml0eUNvZGUiOnt9LCJleHBpcmF0aW9uTW9udGgiOnsidmFsdWUiOiIwMSJ9fX19fQ.SrjWLypZPCSR99GZ5-1NM4qKkvI-PGQmDuDEAj3H8_diok1YvXtfaQmnh6LlD8ljzOkgy9dtlcDZI7WQt1fNWZ7K6wYoms1ynlH5fcJJXUz4zliPfxMOWH_09w0xAuDb-hbDkuv_aoSMBfgmk2H_ji2qyTiBKeeI5xBdbukn0FOmNqomWxobZkoxBG2yeDOeU_-8A3DkzwwWVXaD860020_jDYWjq25nYe5BE2WrWOROXPFbpSNshHNlZOt2It1hCaxjig4kGhDHnnQqQBg_RLJ-kFEBXs8d5OXX7ojTm2Ml_IJsLtQ2MPA7E79uXBT7--KF3KURm-42O-6W7Atq4A',
-      isv_saleEnabled: false,
       isv_cardType: '001',
       isv_customerIpAddress: '122.161.49.253',
       isv_maskedPan: '411111XXXXXXXXXXXX1111',
@@ -2513,7 +2504,6 @@ const customFields = {
     'eyJraWQiOiJ6dSIsImFsZyI6IlJTMjU2In0.eyJmbHgiOnsicGF0aCI6Ii9mbGV4L3YyL3Rva2VucyIsImRhdGEiOiI2RVAzYldPTHdqMWUzM3h2WWpoeWVoQUFFRmo3Q1VJWkZ0cU1VZCtCazRLL3B0VFJiTmNJMmRLTld6TGJXWk42ZWt5dHRnUVVTbXMrZXB5MUpKNUpUQXpYUmFVeE1HSU00c01HUVBBM0dFRnBmNWw4U0hsa1o0V1Q1VldaN3JJeGFUWVIiLCJvcmlnaW4iOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbSIsImp3ayI6eyJrdHkiOiJSU0EiLCJlIjoiQVFBQiIsInVzZSI6ImVuYyIsIm4iOiJsbFZrVEo2bEMwZW52Q24xNldQU21waXM2QU9pZ0pITVNBUGdyUnN1b1NGd0hKT2pkQU82dUNHaVRJSWJTdkt5aU9lR0tfUGo5c0JTdG9PZkx1Q0pUY2Z3X1pQa09sYWNPWUV5bkZBalRsY2txWmZhanBfWUdKbXhjRkQ5NWk5NTYxTXdhazhpeU43SlFkQks5Q3Y1bFNQSGVoVDJRYUdXVDN2ZWhpUk4zeEJlUEpUd1JELTluckozY0dLU0ZzM19kUWl3SmNnZUs4WFJPQ28xZlBmdVJCMjhhMkhDcmRLRHFWUE5NdVlKRk00QVpESjg4VjZaOFlXZnhBNTB2RFcyd2Vzc0NueDZHR2lDUjFORGJrYklKNGhyVVVxeFVEUGMzeE5vQlBuU0lEcUw3RjVzSWFMaGFLVUpQUlB1ZnNSbk1wbVBHRkczUnR2RzJ6czVtQjl4RHciLCJraWQiOiIwOHZhTlBiWXRqTTNRTHhOUkxPU0Mzejc2bjhSUVFPbCJ9fSwiY3R4IjpbeyJkYXRhIjp7ImNsaWVudExpYnJhcnkiOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbS9taWNyb2Zvcm0vYnVuZGxlL3YyLjAvZmxleC1taWNyb2Zvcm0ubWluLmpzIiwiYWxsb3dlZENhcmROZXR3b3JrcyI6WyJWSVNBIiwiTUFTVEVSQ0FSRCIsIkFNRVgiLCJNQUVTVFJPIiwiQ0FSVEVTQkFOQ0FJUkVTIiwiQ1VQIiwiSkNCIiwiRElORVJTQ0xVQiIsIkRJU0NPVkVSIl0sInRhcmdldE9yaWdpbnMiOlsiaHR0cDovL2xvY2FsaG9zdDo4MDgyIiwiaHR0cHM6Ly9ibzItY3QuaXN2cGx1Z2lucy5jb20iLCJodHRwOi8vbG9jYWxob3N0OjgwODAiXSwibWZPcmlnaW4iOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbSJ9LCJ0eXBlIjoibWYtMi4wLjAifV0sImlzcyI6IkZsZXggQVBJIiwiZXhwIjoxNzA3ODkxNjU5LCJpYXQiOjE3MDc4OTA3NTksImp0aSI6IkNYTHNKbmh2MXBuc3QyRzgifQ.ZUskT8srDKxseuNquexSgrwZ2LF692GFd8WVUY40g1zUqeg7gF52ZA0oF0Wzd7SCgzC6iM_nt_OAfheLOA64VG8XF9V_xmuZwdnDn9Lbh43FgbgbyE9qbVxU0pv4XtXxkG02pNnvuv0L7dF4_zCCgoiB0Ur1ZyX8axc6MwpSEQp-2_rS8L6QJpFZMbVZgbQ8sa_3G3AFM2dQ_4mCMVUcDRKGISicUPiIwr4IvyttARrb8UeJmYdebOsA1s8Bvl241UUqb_YCqdb1XNR7tar1Nzr2RxBCE2VnZVS1m2-LIo89aQW2dsN4QzUBRCXdghxFhmoseFDnXhcIgi_LzB2IwA',
   isv_cardExpiryYear: '2032',
   isv_merchantId: '',
-  isv_saleEnabled: false,
   isv_tokenAlias: '41111111',
   isv_acceptHeader: '*/*',
   isv_cardType: '001',

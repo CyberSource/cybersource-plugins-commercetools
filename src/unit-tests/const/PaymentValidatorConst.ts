@@ -352,7 +352,6 @@
             "isv_cardinalReferenceId": "36d5fd58-5f69-4651-a4b0-690596b637b4",
             "isv_cardExpiryYear": "2030",
             "isv_merchantId": "",
-            "isv_saleEnabled": false,
             "isv_screenHeight": 900,
             "isv_acceptHeader": "*/*",
             "isv_screenWidth": 1440,
@@ -578,7 +577,6 @@
           "isv_cardExpiryYear": "2029",
           "isv_merchantId": "",
           "isv_tokenAlias": "test31",
-          "isv_saleEnabled": false,
           "isv_screenHeight": 900,
           "isv_acceptHeader": "*/*",
           "isv_screenWidth": 1440,
@@ -810,7 +808,6 @@
           "isv_tokenVerificationContext": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmbHgiOnsicGF0aCI6Ii9mbGV4L3YyL3Rva2VucyIsImRhdGEiOiI1bGJPT3FHOHBzUlp3dVEyV0FZRGJSQUFFRU9maTM0a3J6aUZBb3p5VXJpOUtQbzQ4ZHlOeG4xMVlHR1dEM3ZMaDNzU2laNS94OE5rK1Q1Tll6a2s1WE15bkFxNzhWeFgrbmFGUmU0OWRXNm5DTWE0cmk3OHQzU1p2UWpxUys2eVVmdWoiLCJvcmlnaW4iOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbSIsImp3ayI6eyJrdHkiOiJSU0EiLCJlIjoiQVFBQiIsInVzZSI6ImVuYyIsIm4iOiJzRTVaTDNfYkxXbHBaM3VaelZmX1ZIV0ZUNUVTVW0wRGVlWDN3M1kyaFlYRXJnWHNsdGk5OFVFTWdDTEUtNmhVNWV5akxBdFBTd1Z1Qnl2dE94aFI2QVBMeWpBV1pHYWtNdUlWYXZOeTlnUEtLR1VpYnExamhocE93SW0tOTBWRlk1bnNaZ1BzSnQ3d0NiQ1FTMFprWWJNaEJzTmtRVm5oeGhNaERvdlRDQlZaQnA0Z0w0UkNJTThZQkhKbjZqS2pBUFh6Vm9sbkRpbEZKcUt3N0VQam0tclctejRON3JuX1JtQVAwSjhLZk9VNEFDV0xhMk1ic2NXaXNFWnRoQ3VvQVg2T25EbERGTzJHVnptQTg5SWRnZnZzXzdqX0xScHJkVGU1b1hKTmtGTVZjOF94UWZ2dUE1U2ptRXJUT3lZV0Ruc1h1dGxBMU9KZTEzQklxaWVWeXciLCJraWQiOiIwODdoUHptYzBDbWVPYXRKcE4zYkhDOENBQ0hCbHNnViJ9fSwiY3R4IjpbeyJkYXRhIjp7ImNsaWVudExpYnJhcnkiOiJodHRwczovL3Rlc3RmbGV4LmN5YmVyc291cmNlLmNvbS9taWNyb2Zvcm0vYnVuZGxlL3YyLjAvZmxleC1taWNyb2Zvcm0ubWluLmpzIiwiYWxsb3dlZENhcmROZXR3b3JrcyI6WyJWSVNBIiwiTUFTVEVSQ0FSRCIsIkFNRVgiXSwidGFyZ2V0T3JpZ2lucyI6WyJodHRwczovL2xvY2FsaG9zdDo4MDgwIl0sIm1mT3JpZ2luIjoiaHR0cHM6Ly90ZXN0ZmxleC5jeWJlcnNvdXJjZS5jb20ifSwidHlwZSI6Im1mLTIuMC4wIn1dLCJpc3MiOiJGbGV4IEFQSSIsImV4cCI6MTcyMjQ4OTIxOSwiaWF0IjoxNzIyNDg4MzE5LCJqdGkiOiJmRFJsVnRwMFRpb2U2RHhFIn0.JQYxqhBcdH4YIKMNkyGkNMpPzTt0c4q1_qkH9L501Fk",
           "isv_cardExpiryYear": "2030",
           "isv_merchantId": "",
-          "isv_saleEnabled": false,
           "isv_tokenAlias": "visaTest"
       }
   },

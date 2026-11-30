@@ -205,46 +205,50 @@ const handleWebhookSubscription = async (midCredentials: MidCredentialsType) => 
                 const deleteWebhookResponse = await deleteWebhookSubscriptionService.deleteWebhookSubscriptionResponse(midCredentials, decisionManagerSubscriptionObject.webhookId);
                 if (Constants.HTTP_OK_STATUS_CODE === deleteWebhookResponse?.httpCode) {
                     await createDecisionManagerSubscription(midCredentials, createSubscriptionResponseObject);
+                } else {
+                    paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', '[WebhookHelper] Failed to delete stale Decision Manager webhook subscription; skipping re-creation. httpCode=' + deleteWebhookResponse?.httpCode);
                 }
             } else {
                 await createDecisionManagerSubscription(midCredentials, createSubscriptionResponseObject);
             }
-    } else {
-        paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', 'Skipping webhook subscription flow due to missing prerequisites. hasValidCredentials=' + hasValidCredentials + ', hasDestinationUrl=' + hasDestinationUrl);
+        } else {
+            paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', 'Skipping webhook subscription flow due to missing prerequisites. hasValidCredentials=' + hasValidCredentials + ', hasDestinationUrl=' + hasDestinationUrl);
+        }
+    } catch (error) {
+        errorHandler.logError(new AuthenticationError(CustomMessages.ERROR_MSG_PROCESSING_SUBSCRIPTION, error, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION), __filename, '');
     }
-} catch (error) {
-    errorHandler.logError(new AuthenticationError(CustomMessages.ERROR_MSG_PROCESSING_SUBSCRIPTION, error, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION), __filename, '');
-}
-const hasValidCredentialsForUC = !!(midCredentials?.merchantId && midCredentials?.merchantKeyId && midCredentials?.merchantSecretKey);
-if (hasValidCredentialsForUC) {
-    try {
-        const responseForUcSubscription = await getWebhookSubscriptionDetails.getWebhookSubscriptionResponse(midCredentials, 'unifiedCheckout');
-        const ucSubscriptionObject = await verifySubscription(responseForUcSubscription, midCredentials.merchantId, 'unifiedCheckout');
-        if (ucSubscriptionObject.isSubscribed && ucSubscriptionObject.presentInCustomObject && ucSubscriptionObject.urlVerified) {
-            createSubscriptionResponseObject.unifiedCheckoutWebhook = {
-                httpCode: Constants.HTTP_OK_STATUS_CODE,
-                webhookId: ucSubscriptionObject.webhookId,
-                key: ucSubscriptionObject.key,
-                keyId: ucSubscriptionObject.keyId,
-                keyExpiration: ucSubscriptionObject.keyExpiration,
-                merchantId: ucSubscriptionObject.merchantId
-            };
-        } else if (ucSubscriptionObject.isSubscribed && ucSubscriptionObject.webhookId) {
-            const deleteWebhookResponse = await deleteWebhookSubscriptionService.deleteWebhookSubscriptionResponse(midCredentials, ucSubscriptionObject.webhookId);
-            if (Constants.HTTP_OK_STATUS_CODE === deleteWebhookResponse?.httpCode) {
+    const hasValidCredentialsForUC = !!(midCredentials?.merchantId && midCredentials?.merchantKeyId && midCredentials?.merchantSecretKey);
+    if (hasValidCredentialsForUC) {
+        try {
+            const responseForUcSubscription = await getWebhookSubscriptionDetails.getWebhookSubscriptionResponse(midCredentials, 'unifiedCheckout');
+            const ucSubscriptionObject = await verifySubscription(responseForUcSubscription, midCredentials.merchantId, 'unifiedCheckout');
+            if (ucSubscriptionObject.isSubscribed && ucSubscriptionObject.presentInCustomObject && ucSubscriptionObject.urlVerified) {
+                createSubscriptionResponseObject.unifiedCheckoutWebhook = {
+                    httpCode: Constants.HTTP_OK_STATUS_CODE,
+                    webhookId: ucSubscriptionObject.webhookId,
+                    key: ucSubscriptionObject.key,
+                    keyId: ucSubscriptionObject.keyId,
+                    keyExpiration: ucSubscriptionObject.keyExpiration,
+                    merchantId: ucSubscriptionObject.merchantId
+                };
+            } else if (ucSubscriptionObject.isSubscribed && ucSubscriptionObject.webhookId) {
+                const deleteWebhookResponse = await deleteWebhookSubscriptionService.deleteWebhookSubscriptionResponse(midCredentials, ucSubscriptionObject.webhookId);
+                if (Constants.HTTP_OK_STATUS_CODE === deleteWebhookResponse?.httpCode) {
+                    await createUCWebhookSubscription(midCredentials, createSubscriptionResponseObject);
+                } else {
+                    paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', '[WebhookHelper] Failed to delete stale UC webhook subscription; skipping re-creation. httpCode=' + deleteWebhookResponse?.httpCode);
+                }
+            } else {
                 await createUCWebhookSubscription(midCredentials, createSubscriptionResponseObject);
             }
-        } else {
-            await createUCWebhookSubscription(midCredentials, createSubscriptionResponseObject);
+        } catch (ucError) {
+            paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_ERROR, '', '[WebhookHelper] Error creating UC webhook subscription: ' + (ucError instanceof Error ? ucError.message : String(ucError)));
         }
-    } catch (ucError) {
-        paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_ERROR, '', '[WebhookHelper] Error creating UC webhook subscription: ' + (ucError instanceof Error ? ucError.message : String(ucError)));
+    } else {
+        paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', 'Skipping UC webhook subscription due to missing credentials');
     }
-} else {
-    paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_WEBHOOK_SUBSCRIPTION, Constants.LOG_WARN, '', 'Skipping UC webhook subscription due to missing credentials');
-}
 
-return createSubscriptionResponseObject;
+    return createSubscriptionResponseObject;
 };
 
 /**
@@ -332,6 +336,22 @@ const sanitizeNotificationData = (input: unknown): NotificationBodyType => {
     return paymentUtils.sanitizeUserInput(input) as NotificationBodyType;
 };
 
+// Only these (normalized) field names are ever logged in clear text; every other field is redacted by default.
+const SAFE_WEBHOOK_LOG_FIELDS = new Set(['eventtype', 'eventdate', 'retrynumber', 'payload', 'data', 'type', 'version', 'status', 'reason', 'reasoncode', 'responsecode', 'outcome', 'submittimeutc', 'errorinformation']);
+
+const redactWebhookPayload = (value: unknown, isAllowed = true): unknown => {
+    if (!isAllowed) {
+        return '[REDACTED]';
+    }
+    if (Array.isArray(value)) {
+        return value.map((item) => redactWebhookPayload(item, true));
+    }
+    if (value && 'object' === typeof value) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactWebhookPayload(item, SAFE_WEBHOOK_LOG_FIELDS.has(key.toLowerCase().replace(/[^a-z0-9]/g, '')))]));
+    }
+    return value;
+};
+
 /**
  * Decrypts JWE-encrypted notification payload
  * Handles both GCP and non-GCP deployments
@@ -356,26 +376,31 @@ const decryptNotificationPayload = async (
         const isJwe = Constants.STR_STRING === typeof encData && prepareFields.isJWECompact(encData);
 
         if (isJwe) {
-            const responseMleP12File = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE || '';
-            const responseMlePassword = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD || '';
+            const responseMleP12File = process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE || '';
+            const responseMleP12Url = process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL || '';
+            const responseMlePassword = process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD || '';
 
-            if (!responseMleP12File || !responseMlePassword) {
+            if ((!responseMleP12File && !responseMleP12Url) || !responseMlePassword) {
                 const deploymentType = isGcp ? 'GCP' : 'non-GCP';
                 throw new Error(
-                    `[UC Webhook] ${deploymentType}: Response MLE configuration missing (PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE or PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD)`
+                    `[UC Webhook] ${deploymentType}: Response MLE configuration missing (PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE or PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL, and PAYMENT_GATEWAY_MLE_P12_PASSWORD)`
                 );
             }
             const wrappedEncData = JSON.stringify({
                 encryptedResponse: encData,
             });
 
-            const decryptedPayload = await paymentUtils.decryptResponseMlePayload(wrappedEncData, responseMleP12File, responseMlePassword, 'UC_WEBHOOK');
+            const decryptedPayload = await paymentUtils.decryptResponseMlePayload(wrappedEncData, responseMleP12File, responseMlePassword, 'UC_WEBHOOK', responseMleP12Url);
 
             if (!decryptedPayload) {
                 const deploymentType = isGcp ? 'GCP' : 'non-GCP';
                 throw new Error(`[UC Webhook] ${deploymentType}: Response MLE decryption returned empty response`);
             }
             notificationBody = sanitizeNotificationData(JSON.parse(decryptedPayload));
+            if (paymentUtils.toBoolean(process.env.PAYMENT_GATEWAY_ENABLE_DEBUG)) {
+                const redactedPayload = JSON.stringify(redactWebhookPayload(notificationBody));
+                paymentUtils.logData(__filename, FunctionConstant.FUNC_HANDLE_POST_NET_TOKEN_NOTIFICATION, Constants.LOG_INFO, '', `[UC Webhook] Decrypted response payload (sensitive fields redacted): ${redactedPayload}`);
+            }
             wasDecryptedJwe = true;
         } else {
             notificationBody = sanitizeNotificationData(isGcp ? payload : payload);

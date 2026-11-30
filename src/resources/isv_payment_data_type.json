@@ -371,17 +371,6 @@
       "inputHint": "SingleLine"
     },
     {
-      "name": "isv_saleEnabled",
-      "label": {
-        "en": "Flag indicating sale transaction"
-      },
-      "required": false,
-      "type": {
-        "name": "Boolean"
-      },
-      "inputHint": "SingleLine"
-    },
-    {
       "name": "isv_walletType",
       "label": {
         "en": "Value indicating wallet type"

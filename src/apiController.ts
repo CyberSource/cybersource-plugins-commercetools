@@ -445,12 +445,13 @@ const captureContextApi = async (requestObj: any): Promise<any> => {
     let jwtToProcess = captureContextResponse;
     if (paymentUtils.toBoolean(process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED) && captureContextResponse) {
       const responseMleCredentials = multiMid.getKeyCredentials(merchantId || process.env.PAYMENT_GATEWAY_MERCHANT_ID || '');
-      const hasMerchantResponseMleConfig = Boolean(responseMleCredentials?.responseMlePrivateKeyFile || responseMleCredentials?.responseMlePrivateKeyUrl);
-      const responseMlePrivateKeyFile = hasMerchantResponseMleConfig ? responseMleCredentials.responseMlePrivateKeyFile : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE;
-      const responseMlePrivateKeyPassword = hasMerchantResponseMleConfig ? responseMleCredentials.responseMlePrivateKeyPassword : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD;
+      const hasMerchantMleConfig = Boolean(responseMleCredentials?.mlePublicCertFile || responseMleCredentials?.mlePublicCertUrl);
+      const responseMlePrivateKeyFile = (hasMerchantMleConfig ? responseMleCredentials.mlePublicCertFile : process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE) || '';
+      const responseMlePrivateKeyUrl = (hasMerchantMleConfig ? responseMleCredentials.mlePublicCertUrl : process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL) || '';
+      const responseMlePrivateKeyPassword = (hasMerchantMleConfig ? responseMleCredentials.mleP12Password : process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD) || '';
       const isEncrypted = captureContextResponse.includes('encryptedResponse') || ('string' === typeof captureContextResponse && 5 === captureContextResponse.split('.').length);
-      if (isEncrypted && responseMlePrivateKeyFile && responseMlePrivateKeyPassword) {
-        const decryptedJwt = await paymentUtils.decryptResponseMlePayload(captureContextResponse, responseMlePrivateKeyFile, responseMlePrivateKeyPassword, merchantId || process.env.PAYMENT_GATEWAY_MERCHANT_ID || 'default');
+      if (isEncrypted && (responseMlePrivateKeyFile || responseMlePrivateKeyUrl) && responseMlePrivateKeyPassword) {
+        const decryptedJwt = await paymentUtils.decryptResponseMlePayload(captureContextResponse, responseMlePrivateKeyFile, responseMlePrivateKeyPassword, merchantId || process.env.PAYMENT_GATEWAY_MERCHANT_ID || 'default', responseMlePrivateKeyUrl);
 
         if (decryptedJwt) {
           jwtToProcess = decryptedJwt;

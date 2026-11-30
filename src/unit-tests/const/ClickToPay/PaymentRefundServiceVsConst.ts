@@ -37,7 +37,6 @@ const payment = {
       "fields": {
           "isv_merchantId": "chtest",
           "isv_token": "6487362459229686102",
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_acceptHeader": "*/*",
           "isv_AVSResponse": "Y",

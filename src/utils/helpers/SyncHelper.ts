@@ -205,11 +205,12 @@ const determineTransactionType = (paymentDetails: Payment, applicationResponse: 
  */
 const updateResponseIfCapturePresent = async (paymentDetails: Payment, syncUpdateObject: ReportSyncType, transactionElement: any, applicationResponse: any): Promise<any> => {
     let updateSyncResponse;
-    if (paymentDetails?.custom?.fields?.isv_saleEnabled && Constants.CT_TRANSACTION_TYPE_CHARGE === paymentDetails.transactions[0].type) {
+    const chargeTransaction = paymentDetails.transactions.find((transaction) => Constants.CT_TRANSACTION_TYPE_CHARGE === transaction.type);
+    if (chargeTransaction?.id) {
         const transactionObj = {
             paymentId: paymentDetails.id,
             version: paymentDetails.version,
-            transactionId: paymentDetails.transactions[0].id,
+            transactionId: chargeTransaction.id,
             interactionId: transactionElement.id,
         };
         updateSyncResponse = await commercetoolsApi.changeTransactionInteractionId(transactionObj);
@@ -772,7 +773,7 @@ const checkAuthReversalTriggered = async (updatePaymentObj: Payment, cartObj: Ca
         for (let element of transactionSummaries) {
             applications = element.applicationInformation.applications;
             for (let application of applications) {
-                if (Constants.ECHECK !== updatePaymentObj.paymentMethodInfo.method && updatePaymentObj?.custom?.fields?.isv_saleEnabled && Constants.STRING_SYNC_AUTH_NAME === application?.name && application.reasonCode) {
+                if (Constants.ECHECK !== updatePaymentObj.paymentMethodInfo.method && applications.some((candidate: Partial<ApplicationsType>) => Constants.STRING_SYNC_CAPTURE_NAME === candidate.name) && Constants.STRING_SYNC_AUTH_NAME === application?.name && application.reasonCode) {
                     updateActions = await paymentActions.handleAuthApplication(updatePaymentObj, application, updateActions, element);
                 }
                 if (Constants.STRING_SYNC_AUTH_REVERSAL_NAME === application.name) {

@@ -140,6 +140,30 @@ test.serial('Test Validate transaction summaries  with Invalid retry count', asy
   t.is(result, false);
 })
 
+test.serial('Accept a single transaction summary containing a capture application', (t) => {
+  const transactionDetail = {
+    httpCode: 201,
+    data: {
+      totalCount: 1,
+      _embedded: {
+        transactionSummaries: [
+          {
+            applicationInformation: {
+              applications: [{ name: 'ics_bill', reasonCode: '100' }],
+            },
+          },
+        ],
+      },
+    },
+  };
+  const payment = {
+    paymentMethodInfo: { method: 'creditCard' },
+    custom: { fields: {} },
+  } as any;
+
+  t.true(paymentValidator.isValidTransactionSummaries(transactionDetail, payment, 1));
+});
+
 test.serial('Test Validate Consumer Authentication Required', async (t) => {
   const result = paymentValidator.isConsumerAuthenticationRequired(PaymentValidatorConst.validateConsumerAuthenticationRequiredResponse);
   t.is(result, false);

@@ -44,7 +44,6 @@ const payment = {
     "fields": {
       "isv_merchantId": "chtest",
       "isv_token": clickToPay.isv_token,
-      "isv_saleEnabled": false,
       "isv_shippingMethod": "SINGLE",
       "isv_acceptHeader": "*/*",
       "isv_AVSResponse": "Y",
@@ -99,7 +98,6 @@ const guestPayment = {
       "fields": {
           "isv_merchantId": "chtest",
           "isv_token": clickToPay.isv_token,
-          "isv_saleEnabled": false,
           "isv_shippingMethod": "SINGLE",
           "isv_acceptHeader": "*/*",
           "isv_AVSResponse": "Y",
@@ -728,7 +726,6 @@ const ucPayment = {
     },
     fields: {
       isv_transientToken: clickToPay.isv_transientToken,
-      isv_saleEnabled: false,
       isv_acceptHeader: '*/*',
       isv_customerIpAddress: '192.140.152.21',
       isv_userAgentHeader: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',

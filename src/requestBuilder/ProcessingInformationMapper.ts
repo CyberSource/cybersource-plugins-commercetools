@@ -128,7 +128,7 @@ export class ProcessingInformation {
             actionList.push(...actionMap[this.service]);
         }
         if (this.service === Constants.PAYPAL) {
-            actionList.push(customFields?.isv_saleEnabled ? Constants.PAYMENT_GATEWAY_AP_SALE : Constants.PAYMENT_GATEWAY_AP_AUTH);
+            actionList.push(Constants.PAYMENT_GATEWAY_AP_AUTH);
         }
         if ((!customFields?.isv_savedToken && this.isSaveToken) || FunctionConstant.FUNC_GET_ADD_TOKEN_RESPONSE === this.functionName) {
             actionList.push(Constants.PAYMENT_GATEWAY_TOKEN_CREATE);

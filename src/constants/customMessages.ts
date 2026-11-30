@@ -177,8 +177,8 @@ export abstract class CustomMessages {
 
     // MLE Configuration Error Messages
     static readonly ERROR_MSG_REQUEST_MLE_CERTIFICATE_NOT_FOUND = 'Request MLE certificate not found';
-    static readonly ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_CONFIGURED = 'Response MLE is enabled but PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE is not configured. Please set the Response MLE private key file path in environment or configuration.';
-    static readonly ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_PASSWORD_NOT_CONFIGURED = 'Response MLE is enabled but PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD is not configured. Please set the Response MLE private key password in environment or configuration.';
+    static readonly ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_CONFIGURED = 'Response MLE is enabled but neither PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE nor PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL is configured. Please set the MLE .p12 file path or URL in environment or configuration.';
+    static readonly ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_PASSWORD_NOT_CONFIGURED = 'Response MLE is enabled but PAYMENT_GATEWAY_MLE_P12_PASSWORD is not configured. Please set the MLE .p12 password in environment or configuration.';
     static readonly ERROR_MSG_RESPONSE_MLE_DOWNLOAD_FAILED = 'Response MLE: Failed to download P12 from cloud';
     static readonly ERROR_MSG_RESPONSE_MLE_FILE_VALIDATION_FAILED = 'Response MLE: Downloaded file validation failed';
     static readonly ERROR_MSG_RESPONSE_MLE_DOWNLOAD_ERROR = 'Response MLE: Error downloading P12 from cloud';
