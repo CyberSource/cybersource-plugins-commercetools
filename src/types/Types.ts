@@ -97,7 +97,6 @@ export type PaymentCustomFieldsType = {
   isv_applePayValidationUrl: string;
   isv_applePayDisplayName: string;
   isv_applePaySessionData: string;
-  isv_saleEnabled: boolean;
   isv_walletType: string;
   isv_accountNumber: string;
   isv_accountType: string;
@@ -242,12 +241,9 @@ export type KeyCredentialsType = {
   keyAlias: string | undefined;
   keyFileUrl: string | undefined;
   keyPass: string | undefined;
-  requestMlePublicCertUrl: string | undefined;
-  requestMlePublicCertFile: string | undefined;
-  requestMleP12Password: string | undefined;
-  responseMlePrivateKeyFile: string | undefined;
-  responseMlePrivateKeyUrl: string | undefined;
-  responseMlePrivateKeyPassword: string | undefined;
+  mlePublicCertUrl: string | undefined;
+  mlePublicCertFile: string | undefined;
+  mleP12Password: string | undefined;
   responseMleKID: string | undefined;
 }
 

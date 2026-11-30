@@ -124,19 +124,18 @@ const getConfigObject = async (functionName: string, midCredentials: MidCredenti
       return null;
     }
 
-    const hasMerchantRequestMleConfig = Boolean(jwtConfiguration?.requestMlePublicCertFile || jwtConfiguration?.requestMlePublicCertUrl);
-    const requestMlePublicCertFileBase = (hasMerchantRequestMleConfig ? jwtConfiguration?.requestMlePublicCertFile : process.env.PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_FILE) || '';
-    const requestMlePublicCertFile = requestMlePublicCertFileBase ? (requestMlePublicCertFileBase.endsWith('.p12') ? requestMlePublicCertFileBase : `${requestMlePublicCertFileBase}.p12`) : '';
-    const requestMlePublicCertUrl = (hasMerchantRequestMleConfig ? jwtConfiguration?.requestMlePublicCertUrl : process.env.PAYMENT_GATEWAY_REQUEST_MLE_PUBLIC_CERT_URL) || '';
-    const requestMleP12Password = (hasMerchantRequestMleConfig ? jwtConfiguration?.requestMleP12Password : process.env.PAYMENT_GATEWAY_REQUEST_MLE_P12_PASSWORD) || '';
-    const hasMerchantResponseMleConfig = Boolean(jwtConfiguration?.responseMlePrivateKeyFile || jwtConfiguration?.responseMlePrivateKeyUrl);
-    const responseMleKID = (hasMerchantResponseMleConfig ? jwtConfiguration?.responseMleKID : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_KID) || '';
+    const hasMerchantMleConfig = Boolean(jwtConfiguration?.mlePublicCertFile || jwtConfiguration?.mlePublicCertUrl);
+    const mlePublicCertFileBase = (hasMerchantMleConfig ? jwtConfiguration?.mlePublicCertFile : process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE) || '';
+    const mlePublicCertFile = mlePublicCertFileBase ? (mlePublicCertFileBase.endsWith('.p12') ? mlePublicCertFileBase : `${mlePublicCertFileBase}.p12`) : '';
+    const mlePublicCertUrl = (hasMerchantMleConfig ? jwtConfiguration?.mlePublicCertUrl : process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL) || '';
+    const mleP12Password = (hasMerchantMleConfig ? jwtConfiguration?.mleP12Password : process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD) || '';
+    const responseMleKID = (hasMerchantMleConfig ? jwtConfiguration?.responseMleKID : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_KID) || '';
 
     if (Constants.PAYMENT_GATEWAY_JWT_KEY_TYPE === 'SHARED_SECRET') {
       let resolvedRequestMlePublicCertPath: string | undefined;
-      if (requestMlePublicCertFile && requestMleP12Password) {
+      if ((mlePublicCertFile || mlePublicCertUrl) && mleP12Password) {
         try {
-          resolvedRequestMlePublicCertPath = await paymentUtils.loadP12CertificateForRequestMLE(requestMlePublicCertFile, requestMleP12Password, midCredentialsObject.merchantId || 'default', requestMlePublicCertUrl);
+          resolvedRequestMlePublicCertPath = await paymentUtils.loadP12CertificateForRequestMLE(mlePublicCertFile, mleP12Password, midCredentialsObject.merchantId || 'default', mlePublicCertUrl);
           if (resolvedRequestMlePublicCertPath) {
             paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_DEBUG, '', `P12 certificate successfully converted to PEM: ${resolvedRequestMlePublicCertPath}`);
           }
@@ -146,7 +145,7 @@ const getConfigObject = async (functionName: string, midCredentials: MidCredenti
       }
 
       if (!resolvedRequestMlePublicCertPath) {
-        const errorMessageDetail = `${CustomMessages.ERROR_MSG_REQUEST_MLE_CERTIFICATE_NOT_FOUND}. P12 File: ${requestMlePublicCertFile}, Expected path: ${requestMlePublicCertFile ? path.resolve(path.join(__dirname, Constants.CERTIFICATE_PATH, requestMlePublicCertFile)) : 'undefined'}, Cloud URL configured: ${!!requestMlePublicCertUrl}`;
+        const errorMessageDetail = `${CustomMessages.ERROR_MSG_REQUEST_MLE_CERTIFICATE_NOT_FOUND}. P12 File: ${mlePublicCertFile}, Expected path: ${mlePublicCertFile ? path.resolve(path.join(__dirname, Constants.CERTIFICATE_PATH, mlePublicCertFile)) : 'undefined'}, Cloud URL configured: ${!!mlePublicCertUrl}`;
         paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', errorMessageDetail);
         throw new Error(errorMessageDetail);
       }
@@ -167,34 +166,31 @@ const getConfigObject = async (functionName: string, midCredentials: MidCredenti
       delete configObject.keyAlias;
       delete configObject.keysDirectory;
 
-      const responseMlePrivateKeyFileBase = (hasMerchantResponseMleConfig ? jwtConfiguration?.responseMlePrivateKeyFile : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE) || '';
-      const responseMlePrivateKeyUrl = (hasMerchantResponseMleConfig ? jwtConfiguration?.responseMlePrivateKeyUrl : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_URL) || '';
-      const responseMlePrivateKeyPassword = (hasMerchantResponseMleConfig ? jwtConfiguration?.responseMlePrivateKeyPassword : process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD) || '';
-
       const responseMleEnabled = paymentUtils.toBoolean(process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED);
       if (responseMleEnabled) {
-        if (!responseMlePrivateKeyFileBase) {
+        if (!mlePublicCertFileBase && !mlePublicCertUrl) {
           paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_CONFIGURED);
           throw new Error(CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_CONFIGURED);
         }
-        if (!responseMlePrivateKeyPassword) {
+        if (!mleP12Password) {
           paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_PASSWORD_NOT_CONFIGURED);
           throw new Error(CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_PASSWORD_NOT_CONFIGURED);
         }
 
-        const responseMlePrivateKeyFile = normalizeP12FileName(responseMlePrivateKeyFileBase);
+        const responseMlePrivateKeyFile = mlePublicCertFileBase ? normalizeP12FileName(mlePublicCertFileBase) : '';
         const certificateDirectory = path.join(__dirname, Constants.CERTIFICATE_PATH);
-        const responseMlePrivateKeyFilePath = path.resolve(path.join(certificateDirectory, responseMlePrivateKeyFile));
+        const responseMlePrivateKeyFilePath = responseMlePrivateKeyFile ? path.resolve(path.join(certificateDirectory, responseMlePrivateKeyFile)) : '';
         let finalResponseMlePrivateKeyFilePath: string = responseMlePrivateKeyFilePath;
-        if (fs.existsSync(responseMlePrivateKeyFilePath)) {
+        if (responseMlePrivateKeyFilePath && fs.existsSync(responseMlePrivateKeyFilePath)) {
           paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_INFO, '', `Response MLE: Using local P12 certificate: ${responseMlePrivateKeyFilePath}`);
-        } else if (responseMlePrivateKeyUrl) {
+        } else if (mlePublicCertUrl) {
 
           try {
+            paymentUtils.assertSecureCertificateUrl(mlePublicCertUrl);
             const downloadResponse = await axios({
               method: 'GET',
-              url: responseMlePrivateKeyUrl,
-              responseType: 'arraybuffer',
+              url: mlePublicCertUrl,
+              responseType: 'arraybuffer'
             });
 
             if (Constants.HTTP_OK_STATUS_CODE !== downloadResponse.status || !downloadResponse.data) {
@@ -204,7 +200,7 @@ const getConfigObject = async (functionName: string, midCredentials: MidCredenti
             }
 
             const tmpP12Path = path.resolve(paymentUtils.getTempDirectory(), paymentUtils.getResponseMleTempP12Name(midCredentialsObject.merchantId || 'default'));
-            fs.writeFileSync(tmpP12Path, downloadResponse.data);
+            fs.writeFileSync(tmpP12Path, downloadResponse.data, { mode: 0o600 });
             if (!fs.existsSync(tmpP12Path) || fs.statSync(tmpP12Path).size === 0) {
               const errorMessageDetail = `${CustomMessages.ERROR_MSG_RESPONSE_MLE_FILE_VALIDATION_FAILED} at ${tmpP12Path}`;
               paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', errorMessageDetail);
@@ -219,13 +215,13 @@ const getConfigObject = async (functionName: string, midCredentials: MidCredenti
             throw new Error(errorMessageDetail);
           }
         } else {
-          const errorMessageDetail = `${CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_FOUND}. Expected path: ${responseMlePrivateKeyFilePath}. Configured filename: ${responseMlePrivateKeyFileBase}. Cloud URL not configured.`;
+          const errorMessageDetail = `${CustomMessages.ERROR_MSG_RESPONSE_MLE_PRIVATE_KEY_FILE_NOT_FOUND}. Expected path: ${responseMlePrivateKeyFilePath}. Configured filename: ${mlePublicCertFileBase}. Cloud URL not configured.`;
           paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_CONFIG_OBJECT, Constants.LOG_ERROR, '', errorMessageDetail);
           throw new Error(errorMessageDetail);
         }
         configObject.enableResponseMleGlobally = true;
         configObject.responseMlePrivateKeyFilePath = finalResponseMlePrivateKeyFilePath;
-        configObject.responseMlePrivateKeyFilePassword = responseMlePrivateKeyPassword;
+        configObject.responseMlePrivateKeyFilePassword = mleP12Password;
         if (responseMleKID) {
           configObject.responseMleKID = responseMleKID;
         }

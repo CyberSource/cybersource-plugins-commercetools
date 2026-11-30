@@ -1,4 +1,10 @@
 import test from 'ava';
+import fs from 'fs';
+import http from 'http';
+import os from 'os';
+import path from 'path';
+
+import paymentUtils from '../../../utils/PaymentUtils';
 
 /**
  * Unit Tests for UC Webhook Decryption using Response MLE Utility
@@ -69,13 +75,51 @@ test('UC Webhook: Response MLE P12 path resolution priority', (t) => {
   // Priority 2: Temp path for cloud-downloaded P12:
   //   /tmp/responseMle.p12
 
-  // Priority 3: Cloud download via PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_URL
+  // Priority 3: Cloud download via PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL
 
   // The decryptResponseMlePayload function handles all three priorities
   // UC webhook just passes the p12 filename to the utility
 
   const responseMleP12File = 'visa_isv_opencart_pmt_dm';
   t.is(typeof responseMleP12File, 'string', 'P12 file should be specified as env var');
+});
+
+test.serial('UC Webhook: downloads P12 from cloud URL without a certificate filename', async (t) => {
+  const merchantId = `UC_WEBHOOK_URL_ONLY_${process.pid}`;
+  const tempP12Path = path.join(os.tmpdir(), paymentUtils.getResponseMleTempP12Name(merchantId));
+  const certificateBytes = fs.readFileSync(path.resolve(__dirname, '../../../certificates/visa_isv_opencart_pmt_dm.p12'));
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'application/x-pkcs12' });
+    response.end(certificateBytes);
+  });
+
+  if (fs.existsSync(tempP12Path)) {
+    fs.unlinkSync(tempP12Path);
+  }
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    t.fail('Expected local webhook certificate test server to listen on a TCP port');
+    return;
+  }
+
+  try {
+    const decrypted = await paymentUtils.decryptResponseMlePayload(
+      JSON.stringify({ encryptedResponse: 'not-a-valid-jwe' }),
+      '',
+      'test-password',
+      merchantId,
+      `http://127.0.0.1:${address.port}/certificate.p12`
+    );
+
+    t.is(decrypted, undefined);
+    t.true(fs.existsSync(tempP12Path), 'P12 should be downloaded without a filename');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (fs.existsSync(tempP12Path)) {
+      fs.unlinkSync(tempP12Path);
+    }
+  }
 });
 
 /**
@@ -136,8 +180,8 @@ test('UC Webhook: Expected log sequence for successful decryption', (t) => {
  */
 test('UC Webhook: Response MLE env vars required', (t) => {
   const requiredVars = [
-    'PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE',
-    'PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD'
+    'PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE',
+    'PAYMENT_GATEWAY_MLE_P12_PASSWORD'
   ];
 
   for (const envVar of requiredVars) {

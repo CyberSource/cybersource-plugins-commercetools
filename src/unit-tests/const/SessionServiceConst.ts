@@ -35,7 +35,6 @@ const paymentObject = {
         },
         "fields": {
             "isv_merchantId": "",
-            "isv_saleEnabled": false,
             "isv_shippingMethod": "SINGLE",
             "isv_customerIpAddress": "192.168.1.1",
             "isv_payPalUrl": "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_express-checkout&token=EC-56R90591FY652315U",

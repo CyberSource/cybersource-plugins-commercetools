@@ -15,7 +15,7 @@ import paymentUtils from '../../utils/PaymentUtils';
  * @param {MidCredentialsType} midCredentials - The MID credentials.
  * @returns {Promise<TssV2TransactionsPost201Response>} A promise that resolves with the transaction search response.
  */
-const getTransactionSearchResponse = async (query: string, limit: number, sort: string, midCredentials: MidCredentialsType, disableDebug?: boolean): Promise<any> => {
+const getTransactionSearchResponse = async (query: string, limit: number, sort: string, midCredentials: MidCredentialsType): Promise<any> => {
   const searchResponse = {
     httpCode: 0,
     data: '',
@@ -31,20 +31,15 @@ const getTransactionSearchResponse = async (query: string, limit: number, sort: 
         offset: 0,
         sort: sort
       }
-      if (!disableDebug) {
-        paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_TRANSACTION_SEARCH_RESPONSE, Constants.LOG_DEBUG, '', 'Create Transaction Search Request = ' + paymentUtils.maskData(JSON.stringify(requestObj)));
-      }
+
+      paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_TRANSACTION_SEARCH_RESPONSE, Constants.LOG_DEBUG, '', 'Create Transaction Search Request = ' + paymentUtils.maskData(JSON.stringify(requestObj)));
       const searchTransactionsApiInstance = configObject && new restApi.SearchTransactionsApi(configObject, apiClient);
       const startTime = new Date().getTime();
       return await new Promise<TssV2TransactionsPost201Response>((resolve, reject) => {
         if (searchTransactionsApiInstance) {
           searchTransactionsApiInstance.createSearch(requestObj, function (error: any, data: any, response: any) {
             const endTime = new Date().getTime();
-            if (!disableDebug) {
-              paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_TRANSACTION_SEARCH_RESPONSE, Constants.LOG_DEBUG, '', 'Create Transaction Search Response = ' + paymentUtils.maskData(JSON.stringify(response)), `${endTime - startTime}`);
-            } else {
-              paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_TRANSACTION_SEARCH_RESPONSE, Constants.LOG_DEBUG, '', '', `${endTime - startTime}`);
-            }
+            paymentUtils.logData(__filename, FunctionConstant.FUNC_GET_TRANSACTION_SEARCH_RESPONSE, Constants.LOG_DEBUG, '', 'Create Transaction Search Response = ' + paymentUtils.maskData(JSON.stringify(response)), `${endTime - startTime}`);
             if (data) {
               searchResponse.httpCode = response[Constants.STRING_RESPONSE_STATUS];
               searchResponse.data = data;

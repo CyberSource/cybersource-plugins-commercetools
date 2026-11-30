@@ -36,7 +36,6 @@ import creditCard from '../JSON/creditCard.json';
     fields: {
       isv_cardExpiryYear: '2025',
       isv_token: creditCard.isv_token,
-      isv_saleEnabled: false,
       isv_customerIpAddress: '122.163.190.43',
       isv_maskedPan: '411111XXXXXX1111',
       isv_cardExpiryMonth: '01',

@@ -1124,7 +1124,6 @@ const getPayerAuthValidateResponseUpdatePaymentObjGuest = {
       isv_payerEnrollTransactionId: '6558825283576087403955',
       isv_cardExpiryYear: '2025',
       isv_token: creditCard.isv_token,
-      isv_saleEnabled: true,
       isv_payerEnrollHttpCode: 201,
       isv_payerAuthenticationPaReq:
         'eNpVUctuwjAQvPsrEOo5dpxHAS2WQhAqUqG0UIF6M47VhJIEnIRHv752SErr08561p6ZhVWspBwvpaiUZDCTRcE/ZSeJht3NemS/OAHnu3D0vNylpzAhXQaL4E0eGZykKpI8Y7ZFLAq4hUg/oUTMs5IBF8fRdM5cv09tH3ADEaRSTcfMcW2XUpeS2wF8ayPIeCrZOTmofF9GgGuIQORVVqor67ma2gIEldqzuCwPxQDj8/lsietWK8krJaQl8hSwISDAd1WLylSFNntJIraeROHsvff9up7E/Gseribz43bzMearYAjYMBBEvJSMEkqJT2mHPA4oHZAe4LqPgKdGDXtwPMvYaCCCg/kouCHHM1d/O9pRpZTMRGupRQjk5ZBnUnN0rr+19nBXHj6ZdEWp8/J83yFO38Rb43o80dlQj9j1fFIHhc0MbpaHmz3r6t/+fwBpTqmG',
@@ -1233,7 +1232,6 @@ const payerAuthPaymentObject = {
       isv_payerEnrollTransactionId: '7080907374326523603954',
       isv_token:
         'eyJraWQiOiIwOHhnelBoYU9Xc1NOYjFaOWRlR3BXZWM5NVk0V0x3SCIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJGbGV4LzA3IiwiZXhwIjoxNzA4MDkxNjMwLCJ0eXBlIjoibWYtMi4wLjAiLCJpYXQiOjE3MDgwOTA3MzEsImp0aSI6IjFFNVROTTBWMFNUTFdSTVg5UTRTRzczTklHUzdJM01STEFVSU85UzhWMEQ1TFQxQUVFQVI2NUNGNjhFRTYwQjciLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7ImV4cGlyYXRpb25ZZWFyIjp7InZhbHVlIjoiMjAyOSJ9LCJudW1iZXIiOnsiZGV0ZWN0ZWRDYXJkVHlwZXMiOlsiMDAxIl0sIm1hc2tlZFZhbHVlIjoiWFhYWFhYWFhYWFhYMTExMSIsImJpbiI6IjQxMTExMSJ9LCJzZWN1cml0eUNvZGUiOnt9LCJleHBpcmF0aW9uTW9udGgiOnsidmFsdWUiOiIwMSJ9fX19fQ.WwqEwXvJxxq8_8Y5g-QKMbfnNjj7Q4__LldoAOjYG4GNwSWmTzNFFwoc5e47nh6jCAyquyLta0CzYmFXKhnmln-I1WqHPJhxUUpBrAO8Th3d6GBgGctId9YchnN0clyhNFH4SPBxDOM591BU7XrD0PzcG06QE5UB5LfVaR1ePGUZ8AtYVC2m-HcFgyIWtSf0dBWii1yBTLHLE9LVN7DHJP7QvWiwgwsPnfwpU7kOKOiuUwH4gC3xYCpq0dcbLWckI6aGLZiWivnvtGefXdOwjUIHyXzZ-8r_fsgsZ5Oan8E-Tt7kIOLC1qVIvtr11f3u3fEqqXJAFGCcZ7SedRb9PA',
-      isv_saleEnabled: false,
       isv_payerEnrollHttpCode: 201,
       isv_maskedPan: '411111XXXXXXXXXXXX1111',
       isv_cardExpiryMonth: '01',

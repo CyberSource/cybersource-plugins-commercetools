@@ -1,4 +1,5 @@
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 
@@ -14,6 +15,14 @@ import creditCard from '../../JSON/creditCard.json';
 import HelperConst from '../../const/HelpersConst';
 
 dotenv.config();
+
+const restoreEnv = (key: string, value: string | undefined) => {
+  if (value === undefined) {
+    delete process.env[key];
+  } else {
+    process.env[key] = value;
+  }
+};
 
 test.serial('Get config object with payment object', async (t) => {
   try {
@@ -450,9 +459,9 @@ test.serial('Get meta data', async (t) => {
 });
 
 test.serial('Response MLE disabled: config does not include Response MLE fields', async (t) => {
+  const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
+  const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
   try {
-    const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
-    const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
     process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'false';
     process.env.PAYMENT_GATEWAY_USE_MLE = 'true';
 
@@ -469,22 +478,22 @@ test.serial('Response MLE disabled: config does not include Response MLE fields'
     t.is(result?.merchantKeyId, process.env.PAYMENT_GATEWAY_MERCHANT_KEY_ID);
     t.is(result?.merchantsecretKey, process.env.PAYMENT_GATEWAY_MERCHANT_SECRET_KEY);
 
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = originalResponseMleEnabled;
-    process.env.PAYMENT_GATEWAY_USE_MLE = originalUseMle;
   } catch (error) {
     t.fail(`Caught an error during execution: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    restoreEnv('PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED', originalResponseMleEnabled);
+    restoreEnv('PAYMENT_GATEWAY_USE_MLE', originalUseMle);
   }
 });
 
-test.serial('Response MLE enabled with dedicated P12 configuration: config includes Response MLE fields', async (t) => {
+test.serial('Response MLE enabled with shared MLE P12 configuration: config includes Response MLE fields', async (t) => {
+  const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
+  const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
+  const originalResponseMleFile = process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE;
+  const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD;
+  const tempP12Path = path.join(__dirname, '../../certificates/test-response-mle.p12');
   try {
-    const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
-    const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
-    const originalResponseMleFile = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE;
-    const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD;
-
     // Create a temporary P12 file for testing
-    const tempP12Path = path.join(__dirname, '../../certificates/test-response-mle.p12');
     const tempP12Dir = path.dirname(tempP12Path);
     if (!fs.existsSync(tempP12Dir)) {
       fs.mkdirSync(tempP12Dir, { recursive: true });
@@ -493,9 +502,9 @@ test.serial('Response MLE enabled with dedicated P12 configuration: config inclu
 
     process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'true';
     process.env.PAYMENT_GATEWAY_USE_MLE = 'true';
-    // Use dedicated Response MLE configuration variables
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = 'test-response-mle';
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = 'test-response-password';
+    // Use the shared MLE configuration variables
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE = 'test-response-mle';
+    process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD = 'test-response-password';
 
     const result = await prepareFields.getConfigObject(FunctionConstant.FUNC_GET_REFUND_DATA, null, HelperConst.payment as Payment, null);
 
@@ -507,74 +516,165 @@ test.serial('Response MLE enabled with dedicated P12 configuration: config inclu
     // Verify core authentication remains unchanged
     t.is(result?.authenticationType, Constants.JWT_AUTHENTICATION);
     t.is(result?.jwtKeyType, Constants.PAYMENT_GATEWAY_JWT_KEY_TYPE);
-
-    // Cleanup
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = originalResponseMleEnabled;
-    process.env.PAYMENT_GATEWAY_USE_MLE = originalUseMle;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = originalResponseMleFile;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = originalResponseMlePassword;
+  } catch (error) {
+    t.fail(`Caught an error during execution: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    restoreEnv('PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED', originalResponseMleEnabled);
+    restoreEnv('PAYMENT_GATEWAY_USE_MLE', originalUseMle);
+    restoreEnv('PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE', originalResponseMleFile);
+    restoreEnv('PAYMENT_GATEWAY_MLE_P12_PASSWORD', originalResponseMlePassword);
     if (fs.existsSync(tempP12Path)) {
       fs.unlinkSync(tempP12Path);
     }
-  } catch (error) {
-    t.fail(`Caught an error during execution: ${error instanceof Error ? error.message : String(error)}`);
   }
 });
 
-test.serial('Response MLE enabled without private key file: throws validation error', async (t) => {
+test.serial('Request and response MLE use cloud URL without certificate filename', async (t) => {
+  const envKeys = ['PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE', 'PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL', 'PAYMENT_GATEWAY_MLE_P12_PASSWORD', 'PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED'];
+  const originalEnv = envKeys.map((key) => process.env[key]);
+  const originalLoadP12 = PaymentUtils.loadP12CertificateForRequestMLE;
+  const certificateBytes = fs.readFileSync(path.resolve(__dirname, '../../../certificates/visa_isv_opencart_pmt_dm.p12'));
+  const merchantId = process.env.PAYMENT_GATEWAY_MERCHANT_ID || 'default';
+  const tempP12Path = path.join(os.tmpdir(), PaymentUtils.getResponseMleTempP12Name(merchantId));
+  let requestMleArgs: any[] = [];
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'application/x-pkcs12' });
+    response.end(certificateBytes);
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    t.fail('Expected local certificate test server to listen on a TCP port');
+    return;
+  }
+  const certificateUrl = `http://127.0.0.1:${address.port}/certificate.p12`;
+
   try {
-    const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
-    const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
-    const originalResponseMleFile = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE;
-    const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD;
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE = '';
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL = certificateUrl;
+    process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD = 'test-password';
+    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'true';
+    PaymentUtils.loadP12CertificateForRequestMLE = async (...args: any[]) => {
+      requestMleArgs = args;
+      return path.join(os.tmpdir(), 'request-mle-url-only.pem');
+    };
+
+    const result = await prepareFields.getConfigObject(FunctionConstant.FUNC_GET_REFUND_DATA, null, HelperConst.payment as Payment, null);
+
+    t.is(requestMleArgs[0], '');
+    t.is(requestMleArgs[3], certificateUrl);
+    t.is(result?.enableRequestMLEForOptionalApisGlobally, true);
+    t.is(result?.enableResponseMleGlobally, true);
+    t.is(result?.responseMlePrivateKeyFilePath, tempP12Path);
+  } catch (error) {
+    t.fail(`Caught an error during URL-only MLE configuration: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    PaymentUtils.loadP12CertificateForRequestMLE = originalLoadP12;
+    envKeys.forEach((key, index) => {
+      if (originalEnv[index] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = originalEnv[index];
+      }
+    });
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (fs.existsSync(tempP12Path)) {
+      fs.unlinkSync(tempP12Path);
+    }
+  }
+});
+
+test.serial('Response MLE prefers local P12 when a cloud URL is also configured', async (t) => {
+  const envKeys = ['PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE', 'PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL', 'PAYMENT_GATEWAY_MLE_P12_PASSWORD', 'PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED'];
+  const originalEnv = envKeys.map((key) => process.env[key]);
+  const originalLoadP12 = PaymentUtils.loadP12CertificateForRequestMLE;
+  const localP12Path = path.resolve(__dirname, '../../../certificates/test-response-mle-local-first.p12');
+
+  try {
+    fs.writeFileSync(localP12Path, fs.readFileSync(path.resolve(__dirname, '../../../certificates/visa_isv_opencart_pmt_dm.p12')));
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE = 'test-response-mle-local-first';
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_URL = 'http://127.0.0.1:1/certificate.p12';
+    process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD = 'test-password';
+    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'true';
+    PaymentUtils.loadP12CertificateForRequestMLE = async () => path.join(os.tmpdir(), 'request-mle-local-first.pem');
+
+    const result = await prepareFields.getConfigObject(FunctionConstant.FUNC_GET_REFUND_DATA, null, HelperConst.payment as Payment, null);
+
+    t.is(result?.responseMlePrivateKeyFilePath, localP12Path);
+  } catch (error) {
+    t.fail(`Caught an error during local-first MLE configuration: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    PaymentUtils.loadP12CertificateForRequestMLE = originalLoadP12;
+    envKeys.forEach((key, index) => {
+      if (originalEnv[index] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = originalEnv[index];
+      }
+    });
+    if (fs.existsSync(localP12Path)) {
+      fs.unlinkSync(localP12Path);
+    }
+  }
+});
+
+test.serial('Response MLE enabled without MLE cert file: throws validation error', async (t) => {
+  const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
+  const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
+  const originalResponseMleFile = process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE;
+  const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD;
+  try {
 
     process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'true';
     process.env.PAYMENT_GATEWAY_USE_MLE = 'true';
-    // Clear the dedicated Response MLE private key file
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = '';
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = 'test-password';
+    // Clear the shared MLE cert file
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE = '';
+    process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD = 'test-password';
 
     try {
       await prepareFields.getConfigObject(FunctionConstant.FUNC_GET_REFUND_DATA, null, HelperConst.payment as Payment, null);
       t.fail('Expected an error for missing Response MLE private key file');
     } catch (error: any) {
-      t.true(error?.message.includes('PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE'), `Expected error about missing private key file, got: ${error?.message}`);
+      t.true(error?.message.includes('PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE'), `Expected error about missing private key file, got: ${error?.message}`);
     }
 
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = originalResponseMleEnabled;
-    process.env.PAYMENT_GATEWAY_USE_MLE = originalUseMle;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = originalResponseMleFile;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = originalResponseMlePassword;
   } catch (error) {
     t.fail(`Caught an error during execution: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    restoreEnv('PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED', originalResponseMleEnabled);
+    restoreEnv('PAYMENT_GATEWAY_USE_MLE', originalUseMle);
+    restoreEnv('PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE', originalResponseMleFile);
+    restoreEnv('PAYMENT_GATEWAY_MLE_P12_PASSWORD', originalResponseMlePassword);
   }
 });
 
-test.serial('Response MLE enabled without private key password: throws validation error', async (t) => {
+test.serial('Response MLE enabled without MLE P12 password: throws validation error', async (t) => {
+  const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
+  const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
+  const originalResponseMleFile = process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE;
+  const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD;
   try {
-    const originalResponseMleEnabled = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED;
-    const originalUseMle = process.env.PAYMENT_GATEWAY_USE_MLE;
-    const originalResponseMleFile = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE;
-    const originalResponseMlePassword = process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD;
 
     process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = 'true';
     process.env.PAYMENT_GATEWAY_USE_MLE = 'true';
-    // Set private key file but clear password
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = 'test-cert';
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = '';
+    // Set MLE cert file but clear password
+    process.env.PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE = 'test-cert';
+    process.env.PAYMENT_GATEWAY_MLE_P12_PASSWORD = '';
 
     try {
       await prepareFields.getConfigObject(FunctionConstant.FUNC_GET_REFUND_DATA, null, HelperConst.payment as Payment, null);
       t.fail('Expected an error for missing Response MLE private key password');
     } catch (error: any) {
-      t.true(error?.message.includes('PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD'), `Expected error about missing password, got: ${error?.message}`);
+      t.true(error?.message.includes('PAYMENT_GATEWAY_MLE_P12_PASSWORD'), `Expected error about missing password, got: ${error?.message}`);
     }
 
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED = originalResponseMleEnabled;
-    process.env.PAYMENT_GATEWAY_USE_MLE = originalUseMle;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_FILE = originalResponseMleFile;
-    process.env.PAYMENT_GATEWAY_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = originalResponseMlePassword;
   } catch (error) {
     t.fail(`Caught an error during execution: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    restoreEnv('PAYMENT_GATEWAY_RESPONSE_MLE_ENABLED', originalResponseMleEnabled);
+    restoreEnv('PAYMENT_GATEWAY_USE_MLE', originalUseMle);
+    restoreEnv('PAYMENT_GATEWAY_MLE_PUBLIC_CERT_FILE', originalResponseMleFile);
+    restoreEnv('PAYMENT_GATEWAY_MLE_P12_PASSWORD', originalResponseMlePassword);
   }
 });

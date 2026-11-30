@@ -4,24 +4,6 @@ import { amountConversion, roundOff, getPaymentId, formatCurrency, createTableRo
 function resolveBackOfficePaymentMethodDisplay(payments) {
   const method = String(payments?.paymentMethodInfo?.method || '').trim();
   const name = String(payments?.paymentMethodInfo?.name?.en || '').trim();
-  const customFields = payments?.custom?.fields || {};
-
-  const cardType = String(customFields?.isv_cardType || '').trim().toUpperCase();
-  const status = String(customFields?.isv_authorizationStatus || '').trim().toUpperCase();
-
-  const methodCode = [method, name, cardType].join('|').toUpperCase();
-
-  if (methodCode.includes('MLTBT') || methodCode.includes('MULTIBANCO')) {
-    return { method: 'multibanco', name: 'MultiBanco' };
-  }
-
-  if (methodCode.includes('IDLPP') || methodCode.includes('IDEAL')) {
-    return { method: 'ideal', name: 'Ideal' };
-  }
-
-  if (status === 'SETTLE_INITIATED') {
-    return { method: 'tinkPayByBank', name: 'Tink' };
-  }
 
   return {
     method: method || '',
@@ -29,22 +11,7 @@ function resolveBackOfficePaymentMethodDisplay(payments) {
   };
 }
 
-function getOrderManagementPermissions(paymentMethod, cybersourceStatus, transactionType, refundExists, summary, authorizedAmount, captureAmount) {
-  const normalizedMethod = String(paymentMethod || '').trim().toLowerCase();
-  const normalizedStatus = String(cybersourceStatus || '').trim().toUpperCase();
-  const normalizedTransactionType = String(transactionType || '').trim();
-
-  const isApmRefreshMethod = ['ideal', 'multibanco', 'tink'].some((method) => normalizedMethod.includes(method));
-  const refreshAllowedStatuses = ['PENDING', 'SETTLE_INITIATED', 'FAILED', 'DECLINED'];
-  const allowRefreshStatus =
-    isApmRefreshMethod &&
-    refreshAllowedStatuses.includes(normalizedStatus) &&
-    !summary.authReversalPresent &&
-    !refundExists &&
-    normalizedTransactionType !== 'CancelAuthorization';
-
-  const blockOmActionsUntilRefresh = allowRefreshStatus;
-
+function getOrderManagementPermissions(summary, authorizedAmount, captureAmount) {
   const allowCaptureForm =
     summary.authPresent &&
     !summary.authReversalPresent &&
@@ -58,10 +25,9 @@ function getOrderManagementPermissions(paymentMethod, cybersourceStatus, transac
     (!summary.refundPresent && summary.capturePresent);
 
   return {
-    allowCaptureForm: !blockOmActionsUntilRefresh && allowCaptureForm,
-    allowReversal: !blockOmActionsUntilRefresh && allowReversal,
-    allowRefundForm: !blockOmActionsUntilRefresh && allowRefundForm,
-    allowRefreshStatus,
+    allowCaptureForm,
+    allowReversal,
+    allowRefundForm,
   };
 }
 
@@ -210,25 +176,13 @@ if (typeof window !== 'undefined' && window.location.pathname.includes('paymentD
 
       const captureAmount = validateAmountValue(paymentsData?.captureAmount);
       
-      const omMappedDisplay = resolveBackOfficePaymentMethodDisplay(payments);
       const summary = {
         authPresent,
         capturePresent,
         authReversalPresent,
         refundPresent,
       };
-      const latestTransactionType = Array.isArray(transactions) && transactions.length
-        ? String(transactions[transactions.length - 1]?.type || '')
-        : '';
-      const permissions = getOrderManagementPermissions(
-        omMappedDisplay.method || payments?.paymentMethodInfo?.method,
-        payments?.custom?.fields?.isv_authorizationStatus,
-        latestTransactionType,
-        refundPresent,
-        summary,
-        authorizedAmount,
-        captureAmount,
-      );
+      const permissions = getOrderManagementPermissions(summary, authorizedAmount, captureAmount);
       
 
       if (permissions.allowCaptureForm) {
@@ -271,16 +225,6 @@ if (typeof window !== 'undefined' && window.location.pathname.includes('paymentD
         buttonsDiv.appendChild(refundForm);
       }
       
-      if (permissions.allowRefreshStatus) {
-        const refreshButton = document.createElement('a');
-        refreshButton.classList.add('button');
-        refreshButton.id = 'refreshStatus';
-        refreshButton.href = getApiPath(`refreshStatus?id=${encodeURIComponent(id)}`);
-        refreshButton.role = 'button';
-        refreshButton.textContent = 'Refresh Status';
-        buttonsDiv.appendChild(refreshButton);
-      }
-      
       const captureMsg = document.createElement('div');
       captureMsg.id = 'captureMsg';
       captureMsg.textContent = paymentsData?.captureErrorMessage || '';
@@ -300,8 +244,6 @@ if (typeof window !== 'undefined' && window.location.pathname.includes('paymentD
       let captureAmountValue = document.getElementById('captureAmount');
       let refundAmount = document.getElementById('refundAmount');
       let auth = document.getElementById('auth');
-      
-      let refreshStatus = document.getElementById('refreshStatus');
       
       if (captureAmountValue) {
         captureAmountValue.addEventListener('input', function () {
@@ -325,10 +267,6 @@ if (typeof window !== 'undefined' && window.location.pathname.includes('paymentD
       }
       if (auth) {
         auth.addEventListener('click', showLoadingDiv);
-      }
-      
-      if (refreshStatus) {
-        refreshStatus.addEventListener('click', showLoadingDiv);
       }
       
     }

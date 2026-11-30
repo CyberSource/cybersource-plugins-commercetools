@@ -28,7 +28,7 @@ export abstract class Constants {
   static readonly PAYMENT_GATEWAY_E_CHECK_UC_PAYMENT_TYPE = 'CHECK';
   static readonly PAYMENT_GATEWAY_ENCRYPTION_TYPE = 'RsaOaep';
   static readonly PAYMENT_GATEWAY_GOOGLE_PAY_PAYMENT_SOLUTION = '012';
-  static readonly PAYMENT_GATEWAY_PARTNER_SOLUTION_ID = 'oo6h28vu';
+  static readonly PAYMENT_GATEWAY_PARTNER_SOLUTION_ID = 'gstvweho';
   static readonly PAYMENT_GATEWAY_PAYER_AUTH_CHALLENGE_CODE = '04';
 
   static readonly PAYMENT_GATEWAY_TOKEN_ACTION_TYPES: string[] = ['customer', 'paymentInstrument', 'instrumentIdentifier'];
@@ -57,12 +57,11 @@ export abstract class Constants {
   static readonly UC_ORDER_TRANSACTION_RESULT_EVENT = 'uc.orders.transactionresults';
   static readonly PAYMENT_GATEWAY_UNIFIED_CHECKOUT_PRODUCT_ID = 'unifiedCheckout';
   static readonly PAYMENT_GATEWAY_APPLICATION_NAME = 'Commercetools(REST)';
-  static readonly PAYMENT_GATEWAY_APPLICATION_VERSION = '3.0.0';
+  static readonly PAYMENT_GATEWAY_APPLICATION_VERSION = '3.1.0';
   static readonly PAYMENT_GATEWAY_AP_SESSIONS = 'AP_SESSIONS';
   static readonly PAYMENT_GATEWAY_AP_STATUS = 'AP_STATUS';
   static readonly PAYMENT_GATEWAY_AP_ORDER = 'AP_ORDER';
   static readonly PAYMENT_GATEWAY_AP_AUTH = 'AP_AUTH';
-  static readonly PAYMENT_GATEWAY_AP_SALE = 'AP_SALE';
   static readonly PAYMENT_GATEWAY_AP_CAPTURE = 'AP_CAPTURE';
   static readonly PAYMENT_GATEWAY_AP_REFUND = 'AP_REFUND';
   static readonly PAYMENT_GATEWAY_AP_REVERSAL = 'AP_AUTH_REVERSAL';
@@ -135,13 +134,10 @@ export abstract class Constants {
   static readonly STRING_FILE_URL = '_KEY_FILE_URL'
   static readonly STRING_KEY_PASS = '_KEY_PASS';
   static readonly STRING_KEY_ALIAS = '_KEY_ALIAS';
-  static readonly STRING_REQUEST_MLE_PUBLIC_CERT_FILE = '_REQUEST_MLE_PUBLIC_CERT_FILE';
-  static readonly STRING_REQUEST_MLE_PUBLIC_CERT_URL = '_REQUEST_MLE_PUBLIC_CERT_URL';
+  static readonly STRING_MLE_PUBLIC_CERT_FILE = '_MLE_PUBLIC_CERT_FILE';
+  static readonly STRING_MLE_PUBLIC_CERT_URL = '_MLE_PUBLIC_CERT_URL';
   // Environment variable name suffix, not a credential value.
-  static readonly ENV_SUFFIX_REQUEST_MLE_P12_SECRET = '_REQUEST_MLE_P12_PASSWORD'; //checkmarx fix
-  static readonly STRING_RESPONSE_MLE_PRIVATE_KEY_FILE = '_RESPONSE_MLE_PRIVATE_KEY_FILE';
-  static readonly STRING_RESPONSE_MLE_PRIVATE_KEY_URL = '_RESPONSE_MLE_PRIVATE_KEY_URL';
-  static readonly STRING_RESPONSE_MLE_PRIVATE_KEY_PASSWORD = '_RESPONSE_MLE_PRIVATE_KEY_PASSWORD';
+  static readonly ENV_SUFFIX_MLE_P12_SECRET = '_MLE_P12_PASSWORD';
   static readonly STRING_RESPONSE_MLE_KID = '_RESPONSE_MLE_KID';
   static readonly ACTIVE_CART_STATE = 'cartState="Active"';
   static readonly ANONYMOUS_ID = 'anonymousId';

@@ -14,7 +14,7 @@ test('Run sync', async (t: any) => {
       merchantKeyId: process.env.PAYMENT_GATEWAY_MERCHANT_KEY_ID,
       merchantSecretKey: process.env.PAYMENT_GATEWAY_MERCHANT_SECRET_KEY,
     };
-    let result: any = await createSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 50, Constants.STRING_SYNC_SORT, midCredentials, false);
+    let result: any = await createSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 50, Constants.STRING_SYNC_SORT, midCredentials);
     if (Constants.HTTP_SUCCESS_STATUS_CODE === result.httpCode) {
       t.is(result.httpCode, Constants.HTTP_SUCCESS_STATUS_CODE);
     } else {
@@ -32,7 +32,7 @@ test('Run sync', async (t: any) => {
 
 test('Run sync with invalid mid credentials', async (t: any) => {
   try {
-    let result: any = await createSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 50, Constants.STRING_SYNC_SORT, DeleteWebhookSubscriptionConst.invalidMidCredentials, false);
+    let result: any = await createSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 50, Constants.STRING_SYNC_SORT, DeleteWebhookSubscriptionConst.invalidMidCredentials);
     if (Constants.HTTP_UNAUTHORIZED_STATUS_CODE === result.httpCode && result.data == '') {
       t.is(result.httpCode, Constants.HTTP_UNAUTHORIZED_STATUS_CODE);
       t.is(result.data, '');
@@ -51,7 +51,7 @@ test('Run sync with invalid mid credentials', async (t: any) => {
 
 test('Run sync with empty query', async (t: any) => {
   try {
-    let result: any = await createSearchRequest.getTransactionSearchResponse('', 50, '', DeleteWebhookSubscriptionConst.emptyMidCredentials, false);
+    let result: any = await createSearchRequest.getTransactionSearchResponse('', 50, '', DeleteWebhookSubscriptionConst.emptyMidCredentials);
     if (0 == result.httpCode && result.data == '') {
       t.is(result.httpCode, 0);
       t.is(result.data, '');

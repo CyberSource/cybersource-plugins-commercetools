@@ -10,7 +10,7 @@ AWS Lambda is a serverless, event-driven compute service that lets you run virtu
 
 Here is a list of pre-requisites that you need to have before proceeding with deployment:
 
-- NodeJS and npm
+- NodeJS and npm (Node.js 20.19+ or 22.12+ (Node.js 22 or later is recommended)).
 - Active AWS account
 - Active AWS subscription
 - AWS credentials

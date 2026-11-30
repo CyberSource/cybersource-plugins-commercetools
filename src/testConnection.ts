@@ -31,7 +31,7 @@ const testApiConnection = async (): Promise<string> => {
         }
         if (0 < midCredentials.length) {
             for (let midCount = 0; midCount < midCredentials.length; midCount++) {
-                const connectionResponse = await createTransactionSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 1, Constants.STRING_SYNC_SORT, midCredentials[midCount], true);
+                const connectionResponse = await createTransactionSearchRequest.getTransactionSearchResponse(Constants.STRING_SYNC_QUERY, 1, Constants.STRING_SYNC_SORT, midCredentials[midCount]);
                 if (Constants.HTTP_SUCCESS_STATUS_CODE === connectionResponse?.httpCode) {
                     connectionMessage = `${CustomMessages.SUCCESS_MSG_CONNECTION_TEST}`;
                 } else {

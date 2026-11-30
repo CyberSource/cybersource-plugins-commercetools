@@ -46,7 +46,6 @@ const payment = {
         },
         "fields": {
             "isv_merchantId": "wiproltd",
-            "isv_saleEnabled": false,
             "isv_shippingMethod": "SINGLE",
             "isv_customerIpAddress": "192.168.1.1",
             "isv_payPalUrl": "https://www.sandbox.paypal.com/cgi-bin/webscr?cmd=_express-checkout&token=EC-4HB65878H0616622K",

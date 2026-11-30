@@ -862,6 +862,22 @@ const handleGenerateHeader = async (_req: any, res: any): Promise<void> => {
   }
 };
 /**
+ * Removes the port (and IPv6 brackets) that some proxies, such as Azure, append to the client IP.
+ * Examples: `1.2.3.4:5678` -> `1.2.3.4`, `[2001:db8::1]:5678` -> `2001:db8::1`.
+ *
+ * @param {string} ip - Raw client IP.
+ * @returns {string} The IP address without port.
+ */
+const removeIpPort = (ip: string): string => {
+  const trimmedIp = String(ip || '').trim();
+  const bracketedIpv6 = trimmedIp.match(/^\[([^\]]+)\](?::\d+)?$/);
+  if (bracketedIpv6) {
+    return bracketedIpv6[1];
+  }
+  const ipv4WithPort = trimmedIp.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/);
+  return ipv4WithPort ? ipv4WithPort[1] : trimmedIp;
+};
+/**
  * Handles the capture context by processing the request data and calling the capture API.
  *
  * @async
@@ -895,7 +911,7 @@ const handleCaptureContext = async (req: any, res: any): Promise<void> => {
         ip = req.info.remoteAddress;
       }
 
-      requestObj.ipAddress = ip;
+      requestObj.ipAddress = removeIpPort(ip);
       response = await apiHandler.captureContextApi(requestObj);
     }
   } catch (exception) {

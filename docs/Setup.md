@@ -10,7 +10,7 @@ If you are using old version of extension, replace your module with the latest v
 
 ## Prerequisites
 
-- An installation of node JS is required before running the application.
+- An installation of Node.js is required before running the application. Node.js 20.19+ or 22.12+ (Node.js 22 or later is recommended).
 
 ## 1. Create Access Keys
 
